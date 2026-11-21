@@ -14,8 +14,8 @@ import 'chart_data.dart';
 class ChartController({
     List<ChartEntry>? chartEntries,
     var Duration updateInterval = const Duration(milliseconds: 20),
-    int samplesMax = 200, // e.g 100 samples at 10ms => 10s display
-    int entriesMax = kSelectionCountMax,
+    final int samplesMax = 200, // e.g 100 samples at 10ms => 10s display
+    final int entriesMax = kSelectionCountMax,
     var double? _yMin,
     var double? _yMax,
   }) with TimerNotifier, ChangeNotifier {
@@ -32,6 +32,7 @@ class ChartController({
   @override
   void dispose() {
     stop();
+    _entriesVersion.dispose();
     super.dispose();
   }
 
@@ -39,23 +40,33 @@ class ChartController({
   final List<ChartEntry> chartEntries;
   final ChartStyle style = const ChartStyleDefault();
 
+  /// notifies when the entry set changes (add, replace, data load) - not on data ticks
+  Listenable get entriesListenable => _entriesVersion;
+  final ValueNotifier<int> _entriesVersion = ValueNotifier(0);
+
   // stop iteration before modifying
   void addEntry(ChartEntry entry) {
     stop();
     chartEntries.add(entry);
     chartData.addEntry(entry.name);
+    _entriesVersion.value++;
     // notifyListeners();
     // start();
   }
 
   void replaceEntries(Iterable<ChartEntry> entries) {
-    // _yMin = value;
-    // _yMax = value;
     stop();
     (chartEntries..clear()).addAll(entries);
-    chartData.replaceEntries(entries.map((e) => e.name));
-    stopwatch.reset();
+    _resetCapture();
+    _entriesVersion.value++;
     // notifyListeners();
+  }
+
+  /// a fresh capture buffer for the current entries; loaded data may hold more lines than [entriesMax]
+  void _resetCapture() {
+    _chartData = ChartData.zero(samplesMax: samplesMax, linesMax: max(entriesMax, chartEntries.length), lineNames: chartEntries.map((e) => e.name));
+    _isExternalData = false;
+    stopwatch.reset();
   }
 
   // void replaceEntryAt(int index, ChartEntry entry) {
@@ -68,13 +79,16 @@ class ChartController({
 
   /// view data. independent of data generators
   ChartData _chartData; // line data models, derive from entry, file storage
+  bool _isExternalData = false; // assigned [chartData]: viewed raw and never appended to
   ChartData get chartData => _chartData;
   set chartData(ChartData value) {
     stop();
     _chartData = value;
+    _isExternalData = true;
     // match chart entries, values getters disabled
     (chartEntries..clear()).addAll(_chartData.lineEntries.map((e) => ChartEntry(name: e.name, valueGetter: () => 0)));
     stopwatch.reset();
+    _entriesVersion.value++;
     notifyListeners();
   }
 
@@ -95,6 +109,7 @@ class ChartController({
   bool get isStopped => !isActive;
 
   void start() {
+    if (_isExternalData) _resetCapture(); // loaded data is view-only
     hideTouchData();
     startPeriodic(updateInterval, _updateData);
   }
@@ -105,8 +120,7 @@ class ChartController({
   }
 
   /// view config
-  // todo view change
-  bool get useNormalizedY => true;
+  bool get useNormalizedY => !_isExternalData; // capture normalized by [ChartEntry.normalRef]; loaded data raw, null axes autoscale
 
   double? get yMin => (useNormalizedY) ? -1.1 : _yMin;
   set yMin(double? value) {
@@ -167,7 +181,7 @@ class ChartController({
       // chartEntries[e.barIndex].name, may point to removed entries
       // '${chartEntries[e.barIndex].name}: ${e.y.toStringAsFixed(3)}',
       '${chartEntries[e.barIndex].name}: ${chartData.lineEntries[e.barIndex].values[e.spotIndex].toStringAsFixed(3)}',
-      TextStyle(color: style.legendColors?[e.barIndex] ?? Colors.white),
+      TextStyle(color: style.legendColor(e.barIndex) ?? Colors.white),
       textAlign: TextAlign.left,
     );
   }

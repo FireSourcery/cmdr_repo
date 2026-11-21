@@ -106,13 +106,8 @@ class ChartData._({
   // }
 
   void addEntry(String name) {
-    if (lineEntries.length < linesMax) lineEntries.add(LineData.capacity(name, samplesMax)..update(0.0));
-  }
-
-  void replaceEntries(Iterable<String> entries) {
-    (timeData..clear()).update(0.0);
-    lineEntries.clear();
-    entries.forEach(addEntry);
+    assert(lineEntries.length < linesMax);
+    lineEntries.add(LineData.capacity(name, samplesMax)..update(0.0));
   }
 
   Iterable<Point<double>> lineDataPoints(int index) => lineEntries[index].mapAsPoints(timeData.values);

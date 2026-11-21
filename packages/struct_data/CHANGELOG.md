@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0
 
 Breaking:
 * The packet framework has its own library. `struct_data.dart` no longer exports it: import `package:struct_data/packet.dart`.
@@ -20,6 +20,9 @@ Breaking:
 Added:
 * `EnumeratedField` and `Enumerated`.
 * `BinarizableField`, `BinarizableData` and `NvmData`: keyed structs whose view values serialize to a device segment image.
+
+Fixed:
+* `ByteData.setWordOrNotAt` forwards its type argument to `setWordAt`: every in-bounds guarded write threw `UnimplementedError`.
 
 Removed:
 * `packet/packet_ext.dart` (`PacketExt.crc16`). It was not exported and had no callers.

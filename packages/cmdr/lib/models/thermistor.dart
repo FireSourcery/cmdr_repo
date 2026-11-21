@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:struct_data/struct_data.dart';
 
+import 'adc_config.dart';
+
 ///
 /// Math
 ///
@@ -57,13 +59,13 @@ double invSteinhartB(num b, num t0, num r0, num invT) => exp((invT - 1.0 / t0) *
 // static double steinhart(num a, num b, num c, num rThermistor);
 
 class Thermistor {
-  const Thermistor({required this.b, required this.r0, this.t0 = roomTemperatureKelvin, required this.rSeries, this.rParallel}) : assert(rParallel != 0);
+  const Thermistor({required this.b, required this.r0, this.t0 = roomTemperatureKelvin, required this.rSeries, this.rParallel, this.adcConfig = AdcConfig.adc5v, this.vInRef}) : assert(rParallel != 0);
 
-  const Thermistor.passDefaults({required this.b, required this.r0, required this.rSeries, int? rParallel, double? t0})
+  const Thermistor.passDefaults({required this.b, required this.r0, required this.rSeries, int? rParallel, double? t0, this.adcConfig = AdcConfig.adc5v, this.vInRef})
     : t0 = t0 ?? roomTemperatureKelvin, // passing null inits to default
       rParallel = (rParallel == 0) ? null : rParallel; // passing 0 inits to null
 
-  const Thermistor.board({required this.rSeries, this.rParallel}) : b = 0, r0 = 0, t0 = roomTemperatureKelvin;
+  const Thermistor.board({required this.rSeries, this.rParallel, this.adcConfig = AdcConfig.adc5v, this.vInRef}) : b = 0, r0 = 0, t0 = roomTemperatureKelvin;
 
   const Thermistor.zero() : this.board(rSeries: 0);
 
@@ -76,9 +78,10 @@ class Thermistor {
   final int rSeries;
   final int? rParallel;
 
-  static double vAdcRef = 5;
-  static double vInRef = 5;
-  static int adcMax = 4095;
+  /// The converter behind [kelvinOf]; the divider's supply when it is not the ADC reference.
+  final AdcConfig adcConfig;
+  final double? vInRef;
+  double get _vIn => vInRef ?? adcConfig.vAdcRef;
 
   ///
   /// Instance
@@ -86,7 +89,7 @@ class Thermistor {
   /// pull down case treat rParallel 0 as null/infinite
   ///
   double kelvinOf(int adcu) {
-    final rNet = rPullDownOf(rSeries, vInRef, vAdcRef, adcMax, adcu);
+    final rNet = rPullDownOf(rSeries, _vIn, adcConfig.vAdcRef, adcConfig.adcMax, adcu);
     final rThermistor = rParallelOf(rNet, rParallel);
     final invT = steinhartB(b, t0, r0, rThermistor);
     return (1.0 / invT);
@@ -97,7 +100,7 @@ class Thermistor {
     final invT = 1.0 / kelvin;
     final rThermistor = invSteinhartB(b, t0, r0, invT);
     final rNet = rNetOf(rThermistor, rParallel);
-    return adcuOfR(adcMax, vAdcRef, vInRef, rSeries, rNet);
+    return adcuOfR(adcConfig.adcMax, adcConfig.vAdcRef, _vIn, rSeries, rNet);
   }
 
   double celsiusOf(int adcu) => kelvinOf(adcu) + absoluteZeroCelsius;
@@ -110,10 +113,10 @@ class Thermistor {
   }
 
   Thermistor copyWith({int? r0, double? t0, int? b, int? rSeries, int? rParallel}) {
-    return Thermistor(r0: r0 ?? this.r0, t0: t0 ?? this.t0, b: b ?? this.b, rSeries: rSeries ?? this.rSeries, rParallel: rParallel ?? this.rParallel);
+    return Thermistor(r0: r0 ?? this.r0, t0: t0 ?? this.t0, b: b ?? this.b, rSeries: rSeries ?? this.rSeries, rParallel: rParallel ?? this.rParallel, adcConfig: adcConfig, vInRef: vInRef);
   }
 
-  Thermistor copyWithoutCoeffcients() => Thermistor.board(rSeries: rSeries, rParallel: rParallel);
+  Thermistor copyWithoutCoeffcients() => Thermistor.board(rSeries: rSeries, rParallel: rParallel, adcConfig: adcConfig, vInRef: vInRef);
   Thermistor copyWithCoeffcients({int? r0, double? t0, int? b}) => copyWith(r0: r0, t0: t0, b: b);
   // or use separate class?
   // keep only the fixed values for comparison

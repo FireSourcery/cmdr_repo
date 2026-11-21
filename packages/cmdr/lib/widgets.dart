@@ -50,4 +50,6 @@ export 'var_notifier/widgets/var_input_dialog.dart';
 export 'var_notifier/widgets/var_widget.dart';
 export 'var_notifier/widgets/var_widgets.dart';
 
+export 'widgets/layouts/floating_panel.dart';
 export 'widgets/layouts/layouts.dart';
+export 'widgets/layouts/paginated_view.dart';

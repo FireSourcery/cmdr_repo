@@ -1,6 +1,7 @@
 ## Unreleased
 
 Breaking:
+* `Thermistor` and `VDivider` take an `AdcConfig` (default `AdcConfig.adc5v`, the old values) in place of the mutable statics `vAdcRef` / `vInRef` / `adcMax`.
 * `MotConnection` is no longer part of cmdr: a consumer builds its own over `Protocol`, `SerialLink` and `MotProtocolSocket`. `mot_connection.dart` keeps the link, the protocol and the Mot packet.
 * `serial_link.dart`, `serial_link_view.dart`, `mot_connection/mot_connection.dart`, `var_notifier/var_notifier.dart`, `time_chart/time_chart.dart`, `var_widgets.dart` and `var_menu.dart` no longer re-export what they import (libserialport, `Link`, `Protocol`, struct_data, the chart and var widget files, the flyweight menu). Import the barrels (`connection.dart`, `mot_connection.dart`, `var_notifier.dart`, `widgets.dart`), or the flyweight files directly.
 * `SerialLink.connect()` takes no arguments: set `portConfigName` and `baudRate` first. `baudRate` (an `int`) replaces `portConfig`, which is now built for each session.
@@ -15,6 +16,7 @@ Breaking:
 * `FileStorageNotifier`: `confirm()` completes once (a second call throws), `processWithNotify` returns `Future<R>` and rethrows, and `dispose()` is new.
 * `VarStreamController`: `beginPeriodic` and `endPeriodic` are `begin` and `end`. `pause`, `resume` and `isActive` are removed: a paused stream delivered its slice in flight on resume, a view into a reply buffer reused meanwhile. `hold` ends the streams for its action and begins them again if they ran.
 * Removed, with no callers: `VarCache.allocateAll`; `ServiceStreamHandler` and its two subclasses; the parameters `updateByData(overwriteUpdateByView:)`, `VarIOField(key:)`, `VarIOField.compact(key:, controller:)`, `IOField(key:)`, `IOFieldMenu.initialValue`, `IOFieldWithSlider` (the whole class), `IOFieldConfig.copyWith(useSliderBorder:)`, `StringFormField.isReadOnly`, `Grid3.isHalfLeading`, `DriveShift.size` and `ChartController.loadWithMeta`.
+* `ChartData.replaceEntries` is removed: `ChartController.replaceEntries` builds a fresh `ChartData.zero` at the controller's sizes instead of mutating the current buffer under its old caps.
 
 Changed:
 * `MainMenu` replaces no route when the selected destination is selected again (`MainMenuController.navigate`). A collapsed rail names each destination in a tooltip; `BottomSheetButton` takes `openTooltip` and `closeTooltip`.
@@ -31,9 +33,15 @@ Changed:
 * Mot wire format: the `MemReadRequest` payload is 8 bytes (was 12), as the firmware reads it; `MotPacketControlId.MOT_PACKET_SYNC_RESV` is retired (commented out) to match the firmware's control-frame ids.
 
 Added:
+* `VarStreamController` takes `silenceRounds` (default 3) and `begin` an `onSilence` callback: fired once when that many poll rounds in a row get no response — a device gone silent on a link that still reads connected; a response re-arms it.
+* `PaginatedView` (end arrows stepping its pages, left-to-right focus order) and `FloatingPanel` (a popup moved by its header, resized from its corner), under `widgets/layouts/`, moved in from the consumer.
 * `MainMenu`, `MenuContainer` and `BottomSheetButton` take a `backdrop` widget; the background image is now optional. The menu paints it behind its content; the button bar paints it over its surface and border and under its button, taps passing through. The app draws its animated borders there.
 
 Fixed:
+* A chart data load shows: `ChartLegend` rebuilds its rows when the entry set changes (`ChartController.entriesListenable`, wired by `ChartLegend.of`), not on data ticks.
+* Loaded chart data is viewed raw on autoscaled axes (`yMin`/`yMax` null) instead of clipped to the normalized ±1.1 window.
+* `ChartController.start` after a data load begins a fresh capture at the controller's own `samplesMax`/`entriesMax` instead of appending zeros into the loaded series; a reselect after a load no longer sizes the capture by the file, which threw `RangeError` past the file's line count.
+* `TimeChart` and `ChartStyle.gradient` cycle the palette as `legendColor` already did, so more lines than colors no longer throws `RangeError`.
 * `VarStreamController.end` clears its subscriptions before awaiting their cancels, so a `begin` in that wait (a fast reconnect) starts new streams instead of leaving the app connected with none.
 * `DriveShift` clears its pending state when `onSelect` throws; the error still propagates.
 * `ChartData.fromMap` takes the time series from the column named `time`, not from the first column.
@@ -41,6 +49,7 @@ Fixed:
 * `VarCache.deallocate` returns false when nothing was removed.
 * `IOFieldMenu` keeps its key on the menu, not on its reader, and shows its tip once.
 * `DialogAnchor` follows a replaced `eventNotifier`.
+* `FileStorageNotifier`: a file that fails to open or parse is not kept as the loaded file — `openWithNotify` / `openParseWithNotify` leave no file set, as a cancelled pick does, and the error continues to the caller. `HexFileStorage.openContents` starts from no segments, so a failed parse leaves none, not the previous file's.
 
 Dependencies:
 * `flutter_libserialport` moved into this package: it builds and deploys the C library `libserialport` loads. `quiver` and `flutter_form_builder` removed.

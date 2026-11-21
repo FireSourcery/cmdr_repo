@@ -1,16 +1,17 @@
 import 'package:struct_data/struct_data.dart';
 
+import 'adc_config.dart';
+
 class VDivider {
-  const VDivider(this.r1, this.r2);
-  const VDivider.zero() : r1 = 0, r2 = 1;
+  const VDivider(this.r1, this.r2, {this.adcConfig = AdcConfig.adc5v});
+  const VDivider.zero() : r1 = 0, r2 = 1, adcConfig = AdcConfig.adc5v;
 
   final int r1;
   final int r2;
 
-  static double vAdcRef = 5;
-  static int adcMax = 4095;
+  final AdcConfig adcConfig;
 
-  double get voltsPerAdcu => (vAdcRef * (r1 + r2) / (adcMax * r2));
+  double get voltsPerAdcu => (adcConfig.vAdcRef * (r1 + r2) / (adcConfig.adcMax * r2));
 
   num voltsOf(int adcu) => adcu * voltsPerAdcu;
   int adcuOf(num volts) => volts ~/ voltsPerAdcu;
@@ -21,11 +22,11 @@ class VDivider {
   bool operator ==(covariant VDivider other) {
     if (identical(this, other)) return true;
 
-    return other.r1 == r1 && other.r2 == r2;
+    return other.r1 == r1 && other.r2 == r2 && other.adcConfig == adcConfig;
   }
 
   @override
-  int get hashCode => r1.hashCode ^ r2.hashCode;
+  int get hashCode => r1.hashCode ^ r2.hashCode ^ adcConfig.hashCode;
 }
 
 class const VBattery(

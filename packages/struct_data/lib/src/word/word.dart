@@ -21,8 +21,8 @@ extension type const Word(int _value) implements Bits, int {
   // const Word.value32(int msb, int msb1, int msb2, int msb3) : this.of8s(0, 0, 0, 0, msb3, msb2, msb1, msb);
 
   // defaults to little endian for an arbitrary list of bytes, assume external
-  // big endian will set first item as msb of 64-bits. caller fill missing bytes with 0
-  //   e.g. for a value of 1, big endian, user must input <int>[0, 0, 0, 0, 0, 0, 0, 1], <int>[1] would be treated as 0x0100'0000'0000'0000
+  // big endian reads the first item as the msb of the bytes GIVEN: a short list right-aligns,
+  //   e.g. <int>[1] big endian is 1, <int>[0xAA, 0xBB, 0xCC] is 0xAABBCC (pinned in word_struct_test.dart)
   Word.bytes(TypedData bytes, [Endian endian = Endian.little]) : this(bytes.toInt(endian));
 
   // as byte chars for now, take first 8 bytes

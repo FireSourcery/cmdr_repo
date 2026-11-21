@@ -11,6 +11,7 @@ import 'fakes/fake_link.dart';
 const MotPacketCodec _codec = MotPacketCodec();
 const Duration _timeout = Duration(milliseconds: 50);
 final Matcher _unexpectedRx = isA<ProtocolException>().having((e) => e.message, 'message', 'Unexpected Rx');
+final Matcher _noMatchingRx = isA<ProtocolException>().having((e) => e.message, 'message', 'No matching socket');
 
 /// A [Protocol] that keeps what reaches its error path.
 class _RecordingProtocol(super.link, super.codec) extends Protocol {
@@ -29,6 +30,14 @@ Uint8List _versionFrame(int protocol) {
 }
 
 Uint8List _controlFrame(PacketControlId id) => Uint8List.fromList((PacketBuffer(_codec)..buildControl(id)).bytes);
+
+/// The device's STOP answer: a uint16 Status padded to sizeof(MotPacket_StopResp_T), 4 under `aligned(4)`.
+Uint8List _stopFrame(int status) {
+  final PacketBuffer frame = PacketBuffer(_codec);
+  frame.storage.setUint16(_codec.dataFormat.headerLength, status, Endian.little);
+  frame.buildHeader(MotPacketRequestId.MOT_PACKET_STOP_ALL, const PayloadMeta(4));
+  return Uint8List.fromList(frame.bytes);
+}
 
 int _idOf(Uint8List frame) => frame[1];
 
@@ -84,6 +93,47 @@ void main() {
     expect(await version, _version(3));
     expect(await ping, MotPacketControlId.MOT_PACKET_PING);
     expect(protocol.errors, isEmpty);
+  });
+
+  group('response routing', () {
+    test('responses interleaved across two outstanding sockets land on the right ones', () async {
+      final MotProtocolSocket socketB = MotProtocolSocket(protocol);
+
+      final Future<VersionResponseValues?> version = socket.version();
+      final Future<int?> stop = socketB.stopMotors();
+      await pumpEventQueue();
+      expect(link.sent, hasLength(2));
+
+      link
+        ..receive(_stopFrame(0x1234)) // the second request's answer first
+        ..receive(_versionFrame(5));
+
+      expect(await stop, 0x1234);
+      expect(await version, _version(5));
+      expect(protocol.errors, isEmpty);
+    });
+
+    test('a response under an id no socket requested is dropped, and the request times out to null', () async {
+      link.onSend = (_) => link.receive(_stopFrame(0)); // a STOP answer to a VERSION request
+      expect(await socket.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout), isNull);
+
+      expect(protocol.errors, [_noMatchingRx]);
+    });
+
+    test('two sockets outstanding on one id: the most recent request takes the answer, the first times out', () async {
+      final MotProtocolSocket socketB = MotProtocolSocket(protocol);
+
+      final Future<VersionResponseValues?> first = socket.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout);
+      await pumpEventQueue();
+      final Future<VersionResponseValues?> second = socketB.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout);
+      await pumpEventQueue();
+
+      link.receive(_versionFrame(7));
+
+      expect(await second, _version(7)); // [Protocol.mapResponse]: the most recent socket wins, absent a socket id on the wire
+      expect(await first, isNull);
+      expect(protocol.errors, isEmpty);
+    });
   });
 
   group('the link status', () {

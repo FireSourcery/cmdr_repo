@@ -81,7 +81,7 @@ extension ByteDataWordAccess on ByteData {
 
   bool setWordOrNotAt<R extends NativeType>(int byteOffset, int value, [Endian endian = Endian.little]) {
     if (byteOffset + _sizeOf<R>() <= lengthInBytes) {
-      setWordAt(byteOffset, value, endian);
+      setWordAt<R>(byteOffset, value, endian);
       return true;
     }
     return false;

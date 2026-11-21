@@ -1,0 +1,2 @@
+# the include reaches ../../analysis_options.yaml, which is not in the tarball
+analysis_options.yaml

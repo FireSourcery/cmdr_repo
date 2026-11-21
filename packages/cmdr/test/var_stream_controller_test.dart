@@ -109,6 +109,38 @@ void main() {
     });
   });
 
+  group('silence', () {
+    Iterable<int>? miss(Iterable<Object> _) => null; // a round the device does not answer
+
+    testWidgets('three missed rounds in a row fire onSilence once; a response re-arms it', (tester) async {
+      var silences = 0;
+      service.getReplies.addAll([miss, miss, miss, miss]); // the fourth miss must not re-fire
+      controller.createScope(const [scoped]);
+      controller.begin(onError: errors.add, onSilence: () => silences++);
+      await tester.pump(round * 4);
+      expect(silences, 1);
+      expect(errors, isEmpty); // a miss is not a stream error
+
+      await tester.pump(round); // a round answered from the device re-arms
+      service.getReplies.addAll([miss, miss, miss]);
+      await tester.pump(round * 3);
+      expect(silences, 2);
+      await end(tester);
+    });
+
+    testWidgets('a response between misses resets the count', (tester) async {
+      var silences = 0;
+      service.getReplies.addAll([miss, miss]);
+      controller.createScope(const [scoped]);
+      controller.begin(onSilence: () => silences++);
+      await tester.pump(round * 3); // two misses, then a device answer
+      service.getReplies.addAll([miss, miss]);
+      await tester.pump(round * 2); // two more: never three in a row
+      expect(silences, 0);
+      await end(tester);
+    });
+  });
+
   group('the restart policy', () {
     testWidgets('the default restartDelay is 50 ms', (tester) async {
       expect(controller.restartDelay, delay);

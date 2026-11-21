@@ -104,12 +104,14 @@ class const VarCacheController({required final VarCache cache, required final Se
 // if an entry is removed from the cache map, listener will still exist synced with previously allocated Var.
 // it will no longer be updated by Streams.
 /// [restartDelay] is the wait before a stream restarts after its first error in a row; each further error doubles it, up to
-/// [maxRestartDoublings] times.
+/// [maxRestartDoublings] times. [silenceRounds] consecutive poll rounds with no response fire `onSilence`: a device
+/// gone silent on a link that still reads connected.
 class VarStreamController({
   required super.cache,
   required super.protocolService,
   final Duration restartDelay = const Duration(milliseconds: 50),
   final int maxRestartDoublings = 5,
+  final int silenceRounds = 3,
 }) extends VarCacheController {
   final List<int> _readBuffer = []; // reuse allocation, no new List each cycle
   final List<(int, int)> _writeBuffer = [];
@@ -147,6 +149,9 @@ class VarStreamController({
   int _pollErrors = 0; // in a row, until a slice
   int _pushErrors = 0;
 
+  void Function()? _onSilence;
+  int _misses = 0; // no-response poll rounds in a row, until a response
+
   /// The restart policy of both streams: reports the error that starts an outage, the first of either stream while the
   /// other runs clean, and starts [stream] after the backoff. The wait belongs to the replacement subscription, so [end] acts on it.
   Stream<T> _restart<T>(Stream<T> stream, Object error, int errors) {
@@ -169,6 +174,11 @@ class VarStreamController({
   // a slice ends the errors in a row
   void _onPollSlice(ServiceGetSlice<int, int> slice) {
     _pollErrors = 0;
+    if (slice.values == null) {
+      if (++_misses == silenceRounds) _onSilence?.call(); // once per silence: only a response re-arms it
+    } else {
+      _misses = 0;
+    }
     _onReadSlice(slice);
   }
 
@@ -178,9 +188,11 @@ class VarStreamController({
   }
 
   /// [onError] gets the error that starts an outage; each stream restarts after [restartDelay], backing off.
-  bool begin({void Function(Object error)? onError}) {
+  /// [onSilence] fires once when [silenceRounds] poll rounds in a row get no response.
+  bool begin({void Function(Object error)? onError, void Function()? onSilence}) {
     if (!protocolService.isConnected) return false;
     _onError = onError;
+    _onSilence = onSilence;
     pollSubscription ??= _readStream.listen(_onPollSlice, onError: _restartPollOnError, cancelOnError: true);
     pushSubscription ??= _writeStream.listen(_onPushSlice, onError: _restartPushOnError, cancelOnError: true);
     return true;
@@ -190,6 +202,7 @@ class VarStreamController({
     final cancels = [pollSubscription?.cancel(), pushSubscription?.cancel()];
     pollSubscription = pushSubscription = null; // before the cancels land: a begin meanwhile starts fresh streams
     _pollErrors = _pushErrors = 0; // a burst ends with its run
+    _misses = 0;
     await Future.wait(cancels.nonNulls);
   }
 
@@ -204,7 +217,7 @@ class VarStreamController({
     try {
       return await action();
     } finally {
-      if (wasRunning) begin(onError: _onError);
+      if (wasRunning) begin(onError: _onError, onSilence: _onSilence);
     }
   }
 

@@ -29,7 +29,7 @@ Add `struct_data` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  struct_data: ^0.1.3
+  struct_data: ^0.2.0
 ```
 
 Import the library, and the packet framework where you frame packets:

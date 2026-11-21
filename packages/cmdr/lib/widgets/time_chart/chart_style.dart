@@ -10,7 +10,7 @@ class const ChartStyle({
   }) extends ThemeExtension<ChartStyle> {
   // List<LinearGradient>? get gradients => (legendColors != null) ? legendColors!.map((color) => ChartColors.gradient(color)).toList() : null;
 
-  LinearGradient? gradient(int index) => (legendColors != null) ? ChartColors.gradient(legendColors![index]) : null;
+  LinearGradient? gradient(int index) => (legendColors != null) ? ChartColors.gradient(legendColors![index % legendColors!.length]) : null;
   Color? legendColor(int index) => legendColors?[index % legendColors!.length];
 
   @override

@@ -30,7 +30,7 @@ class TimeChart extends StatelessWidget {
             for (var index = 0; index < chartController.lineEntryCount; index++)
               LineChartBarData(
                 spots: chartController.flSpots(index),
-                gradient: gradients[index],
+                gradient: gradients[index % gradients.length],
                 dotData: chartController.configDotData,
                 barWidth: 4,
                 isCurved: false,

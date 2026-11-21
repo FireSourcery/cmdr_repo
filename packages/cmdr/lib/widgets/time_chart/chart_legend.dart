@@ -3,13 +3,15 @@ import 'chart_controller.dart';
 import 'chart_style.dart';
 
 class ChartLegend extends StatelessWidget {
-  const ChartLegend({super.key, required this.listenable, required this.entries, this.style, this.builder});
+  const ChartLegend({super.key, required this.listenable, required this.entries, this.entriesListenable, this.style, this.builder});
   ChartLegend.of({super.key, required ChartController controller, this.style, this.builder})
       : entries = controller.chartEntries,
-        listenable = controller;
+        listenable = controller,
+        entriesListenable = controller.entriesListenable;
 
   final List<ChartEntry> entries;
   final Listenable listenable; // update on controller tick
+  final Listenable? entriesListenable; // rebuilds the rows when the entry set changes
   final Widget Function(BuildContext context, ChartEntry entry, Widget entryWidget)? builder; // optional wrapper for legend entry
   final ChartStyle? style;
 
@@ -39,9 +41,11 @@ class ChartLegend extends StatelessWidget {
     //     children: [for (final (index, entry) in entries.indexed) legendEntryWidget(entry, index)],
     //   ),
     // );
-    return Column(
+    Widget rows(BuildContext context, [Widget? child]) => Column(
       children: [for (final (index, entry) in entries.indexed) legendEntryWidget(context, entry, index)],
     );
+    if (entriesListenable case final notifier?) return ListenableBuilder(listenable: notifier, builder: rows);
+    return rows(context);
   }
 }
 
