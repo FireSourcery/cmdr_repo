@@ -13,8 +13,6 @@ class const JsonFileCodec() extends FileStringCodec<JsonMap> {
 }
 
 abstract class const JsonFileStorage({super.defaultName, super.extensions = const ['json', 'txt']}) extends FileStorage<JsonMap> {
-  this : super();
-
   factory JsonFileStorage.handlers(Object? Function(JsonMap value) fromJson, JsonMap Function() toJson, {String? defaultName}) = _JsonFileStorageWithHandlers;
 
   @override

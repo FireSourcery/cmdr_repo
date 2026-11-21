@@ -3,18 +3,14 @@ import 'package:csv/csv.dart';
 import 'file_storage.dart';
 
 class const CsvFileCodec() extends FileStringCodec<List<List<dynamic>>> {
-  // @override
-  // String encode(List<List<dynamic>> input) => const CsvEncoder().convert(input, convertNullTo: '');
-  // @override
-  // List<List<dynamic>> decode(String encoded) => const CsvDecoder().convert(encoded, convertEmptyTo: null);
-
   @override
   String encode(List<List<dynamic>> input) => const CsvEncoder().convert(input);
   @override
   List<List<dynamic>> decode(String encoded) => const CsvDecoder().convert(encoded);
 }
 
-class CsvFileMapCodec({var bool transposeToColumnMap = false, var List<String>? skipEntries}) extends FileCodec<Map<String, List<dynamic>>, List<List<dynamic>>> { // potential make const if needed
+class CsvFileMapCodec({var bool transposeToColumnMap = false, var List<String>? skipEntries}) extends FileCodec<Map<String, List<dynamic>>, List<List<dynamic>>> {
+  // potential make const if needed
   @override
   List<List> encode(Map<String, List> decoded) => transposeToColumnMap ? csvOfColumnMap(decoded) : csvOfRowMap(decoded);
   @override
@@ -62,11 +58,12 @@ class CsvFileMapCodec({var bool transposeToColumnMap = false, var List<String>? 
   }
 }
 
-abstract class CsvFileStorage({super.defaultName, super.extensions = const ['csv', 'txt'], bool transposeToColumnMap = true}) extends FileStorage<Map<String, List<dynamic>>> {
-  this
-    : _stringCodec = CsvFileMapCodec(transposeToColumnMap: transposeToColumnMap).fuse(const CsvFileCodec());
-
-  final Codec<Map<String, List<dynamic>>, String> _stringCodec;
+abstract class CsvFileStorage({
+  super.defaultName,
+  super.extensions = const ['csv', 'txt'],
+  bool transposeToColumnMap = true,
+}) extends FileStorage<Map<String, List<dynamic>>> {
+  final Codec<Map<String, List<dynamic>>, String> _stringCodec = CsvFileMapCodec(transposeToColumnMap: transposeToColumnMap).fuse(const CsvFileCodec());
 
   @override
   Codec<Map<String, List<dynamic>>, String> get stringCodec => _stringCodec;

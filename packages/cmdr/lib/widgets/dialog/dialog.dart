@@ -52,16 +52,6 @@ class const AsyncConfirmationDialog<T>({
 class _AsyncConfirmationDialogState<T>() extends State<AsyncConfirmationDialog<T>> {
   Future<T>? process; // null until the user confirms
 
-  // @override
-  // void initState() {
-  //   super.initState();
-  // }
-
-  // @override
-  // void dispose() {
-  //   super.dispose();
-  // }
-
   void onPressedConfirm() => setState(() {
     process = widget.onConfirm()..ignore(); // the builder shows its error once it subscribes, a frame later
   });

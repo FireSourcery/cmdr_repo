@@ -118,12 +118,10 @@ class const MenuAnchorBuilder<T>({
 class _MenuAnchorBuilderState<T>() extends State<MenuAnchorBuilder<T>> {
   late final FlyweightMenu<T> menu = widget.menuSource.create(initialValue: widget.initialItem /*  onPressed: widget.onPressed */);
 
-  // listens to menu for changes
-  late final Widget keyListener = ValueListenableBuilder<T>(valueListenable: menu, builder: widget.keyBuilder, child: widget.child);
-
+  // the menu binds at creation (decision 0006); the builder and child are the current widget's, read in build
   @override
   Widget build(BuildContext context) {
-    return widget.menuAnchorBuilder(context, menu, keyListener);
+    return widget.menuAnchorBuilder(context, menu, ValueListenableBuilder<T>(valueListenable: menu, builder: widget.keyBuilder, child: widget.child));
   }
 
   @override

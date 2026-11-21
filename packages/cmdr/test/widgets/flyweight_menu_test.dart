@@ -108,6 +108,20 @@ void main() {
     expect(() => ChangeNotifier.debugAssertNotDisposed(built), throwsFlutterError);
   });
 
+  testWidgets('MenuAnchorBuilder builds with its current keyBuilder after a rebuild', (tester) async {
+    Widget anchor(String prefix) => host(
+      MenuAnchorBuilder<int>(
+        menuSource: source,
+        initialItem: 1,
+        menuAnchorBuilder: (context, menu, keyWidget) => MenuAnchorOverlay(menuItems: menu.menuItems, child: keyWidget),
+        keyBuilder: (context, key, child) => Text('$prefix $key'),
+      ),
+    );
+    await tester.pumpWidget(anchor('first'));
+    await tester.pumpWidget(anchor('second'));
+    expect(find.text('second 1'), findsOneWidget);
+  });
+
   testWidgets('MenuAnchorOverlay opens from the keyboard, and an item is chosen from there', (tester) async {
     await tester.pumpWidget(
       host(

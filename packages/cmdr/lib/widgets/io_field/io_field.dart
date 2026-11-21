@@ -393,7 +393,8 @@ class IOFieldMenu<T> extends StatelessWidget implements IOField<T> {
       enabled: true,
       onSelected: valueSetter,
       clipBehavior: Clip.hardEdge,
-      child: IOFieldReader<T>(listenable: listenable, decoration: decoration, tip: tip, valueGetter: valueGetter, valueStringifier: _effectiveStringifier, errorGetter: errorGetter),
+      tooltip: tip.isEmpty ? null : tip, // the button's own tooltip, so one shows: null keeps Show menu
+      child: IOFieldReader<T>(listenable: listenable, decoration: decoration, valueGetter: valueGetter, valueStringifier: _effectiveStringifier, errorGetter: errorGetter),
     );
   }
 }

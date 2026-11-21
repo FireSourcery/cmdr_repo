@@ -266,6 +266,37 @@ void main() {
       expect(b.listeners, 0);
     });
 
+    testWidgets('a new notifier shows the initial dialog again on its first focus', (tester) async {
+      final a = _EventSource();
+      final b = _EventSource();
+      addTearDown(a.dispose);
+      addTearDown(b.dispose);
+      Widget focusable(Listenable notifier) => MaterialApp(
+        home: Scaffold(
+          body: DialogAnchor<bool>(
+            eventNotifier: notifier,
+            eventDialogBuilder: (_, _, _) => const AlertDialog(content: Text('event')),
+            initialDialogBuilder: (_) => const AlertDialog(content: Text('initial')),
+            child: const TextField(),
+          ),
+        ),
+      );
+      Future<void> focusAndClose() async {
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        expect(find.text('initial'), findsOneWidget);
+        Navigator.of(tester.element(find.text('initial'))).pop();
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump();
+      }
+
+      await tester.pumpWidget(focusable(a));
+      await focusAndClose();
+      await tester.pumpWidget(focusable(b));
+      await focusAndClose();
+    });
+
     testWidgets('eventMatch takes its baseline from the new notifier', (tester) async {
       final a = _EventSource();
       final b = _EventSource()..active = true; // mid-event when the anchor moves to it

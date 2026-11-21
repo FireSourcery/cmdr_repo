@@ -176,5 +176,16 @@ void main() {
       await tester.pumpWidget(host(IOFieldMenu<_Fruit>.config(config)));
       expect(find.byTooltip('pick one'), findsOneWidget);
     });
+
+    testWidgets('its tip is the menu button tooltip, in place of Show menu', (tester) async {
+      await tester.pumpWidget(host(IOFieldMenu<_Fruit>.config(config)));
+      expect(find.byTooltip('Show menu'), findsNothing);
+      expect(tester.widget<PopupMenuButton<_Fruit>>(find.byType(PopupMenuButton<_Fruit>)).tooltip, 'pick one');
+    });
+
+    testWidgets('with no tip the menu button keeps Show menu', (tester) async {
+      await tester.pumpWidget(host(IOFieldMenu<_Fruit>.config(IOFieldConfig<_Fruit>(valueListenable: value, valueGetter: () => value.value, valueEnumRange: _Fruit.values))));
+      expect(find.byTooltip('Show menu'), findsOneWidget);
+    });
   });
 }

@@ -62,13 +62,14 @@ class VarNotifier<V> with ChangeNotifier, VarValue<V>, VarValueNotifier<V>, VarS
 
   /// Device response to a write of [sent]: accepted commits, unless the view changed since; rejected reverts to [serverData].
   void applyWriteResponse(int sent, int status) {
+    final (statusBefore, viewBefore) = (_statusCode, _viewValue);
     _statusCode = status;
     if (statusOf(status).isSuccess) {
       commitViewOnResponse(sent);
     } else {
       _viewValue = null;
     }
-    notifyListeners();
+    if (status != statusBefore || _viewValue != viewBefore) notifyListeners(); // as [updateByData]: only an effective change, so a pushing var does not notify each round
   }
 
   ///

@@ -41,6 +41,7 @@ class _DialogAnchorState<T>() extends State<DialogAnchor<T>> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget._eventSource == widget._eventSource) return;
     oldWidget._eventSource?.removeListener(_showEventDialogAsListener);
+    _focusedOnce = false; // a new source is a new subject: its first focus shows the initial dialog, as ValueListenableBuilder resets its value
     _addEventListener();
   }
 
