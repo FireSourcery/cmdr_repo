@@ -100,15 +100,6 @@ void main() {
     }
   });
 
-  testWidgets('the logo buttons are named for what they do', (tester) async {
-    await pumpRail(tester, isExpanded: false);
-    expect(find.byTooltip('Expand menu'), findsOneWidget);
-
-    controller.isExpanded = true;
-    await tester.pumpAndSettle();
-    expect(find.byTooltip('Collapse menu'), findsOneWidget);
-  });
-
   testWidgets('BottomSheetButton names its open and close buttons', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(

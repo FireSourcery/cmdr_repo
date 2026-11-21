@@ -24,8 +24,8 @@ class const MainMenu({
       leading: Column(
         children: [
           MenuLeading(
-            collapsedButton: LogoButton.icon(onPressed: menuController.toggleExpanded, tooltip: 'Expand menu'),
-            expandedButton: LogoButton.wide(onPressed: menuController.toggleExpanded, tooltip: 'Collapse menu'),
+            collapsedButton: LogoButton.icon(onPressed: menuController.toggleExpanded),
+            expandedButton: LogoButton.wide(onPressed: menuController.toggleExpanded),
           ),
           // const Divider(thickness: 0, color: Colors.transparent),
         ],

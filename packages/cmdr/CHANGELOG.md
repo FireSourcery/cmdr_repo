@@ -17,7 +17,7 @@ Breaking:
 * Removed, with no callers: `VarCache.allocateAll`; `ServiceStreamHandler` and its two subclasses; the parameters `updateByData(overwriteUpdateByView:)`, `VarIOField(key:)`, `VarIOField.compact(key:, controller:)`, `IOField(key:)`, `IOFieldMenu.initialValue`, `IOFieldWithSlider` (the whole class), `IOFieldConfig.copyWith(useSliderBorder:)`, `StringFormField.isReadOnly`, `Grid3.isHalfLeading`, `DriveShift.size` and `ChartController.loadWithMeta`.
 
 Changed:
-* `MainMenu` replaces no route when the selected destination is selected again (`MainMenuController.navigate`). A collapsed rail names each destination in a tooltip; `LogoButton` takes `tooltip`; `BottomSheetButton` takes `openTooltip` and `closeTooltip`.
+* `MainMenu` replaces no route when the selected destination is selected again (`MainMenuController.navigate`). A collapsed rail names each destination in a tooltip; `BottomSheetButton` takes `openTooltip` and `closeTooltip`.
 * `VarStreamController` takes `restartDelay` (default 50 ms) and `maxRestartDoublings` (default 5) in place of the static `restartDelay`, and reports one error per outage: the first of either stream while the other runs clean.
 * `ValueStringGetter.of` with no stringifier shows `nullString` for a null value, not `null`. `IOFieldReader` takes `valueStringGetter`.
 * An idle `pollFlex` or `push` loop yields after each idle wait, so `VarStreamController.end` cancels it there. A write that must go out while the streams are ended is a direct `VarCacheController.write` or `writeAll`.

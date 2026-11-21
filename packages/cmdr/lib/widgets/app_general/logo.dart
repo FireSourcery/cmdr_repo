@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 
-abstract interface class const LogoButton({super.key, final VoidCallback? onPressed, final ButtonStyle? buttonStyle, final String? tooltip}) extends StatelessWidget {
-  const factory LogoButton.icon({ButtonStyle? buttonStyle, VoidCallback? onPressed, String? tooltip, Key? key}) = LogoIconButton;
-  const factory LogoButton.fab({ButtonStyle? buttonStyle, VoidCallback? onPressed, String? tooltip, Key? key}) = LogoFabButton;
-  const factory LogoButton.wide({ButtonStyle? buttonStyle, VoidCallback? onPressed, String? tooltip, Key? key}) = LogoWideButton;
-
-  /// Inside the button, so its semantics merge into the button's node.
-  Widget named(Widget child) => (tooltip == null) ? child : Tooltip(message: tooltip, child: child);
+abstract interface class const LogoButton({super.key, final VoidCallback? onPressed, final ButtonStyle? buttonStyle}) extends StatelessWidget {
+  const factory LogoButton.icon({ButtonStyle? buttonStyle, VoidCallback? onPressed, Key? key}) = LogoIconButton;
+  const factory LogoButton.fab({ButtonStyle? buttonStyle, VoidCallback? onPressed, Key? key}) = LogoFabButton;
+  const factory LogoButton.wide({ButtonStyle? buttonStyle, VoidCallback? onPressed, Key? key}) = LogoWideButton;
 
 }
 
@@ -18,7 +15,7 @@ class const LogoImage({super.key}) extends StatelessWidget {
   }
 }
 
-class const LogoIconButton({super.buttonStyle, super.onPressed, super.tooltip, super.key}) extends LogoButton {
+class const LogoIconButton({super.buttonStyle, super.onPressed, super.key}) extends LogoButton {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).extension<LogoTheme>()!;
@@ -30,13 +27,13 @@ class const LogoIconButton({super.buttonStyle, super.onPressed, super.tooltip, s
       child: ElevatedButton(
         onPressed: onPressed,
         style: style!.copyWith(padding: WidgetStateProperty.all(const EdgeInsets.all(15))),
-        child: named(const LogoImage()), // > 100 - padding
+        child: const LogoImage(), // > 100 - padding
       ),
     );
   }
 }
 
-class const LogoWideButton({super.buttonStyle, super.onPressed, super.tooltip, super.key}) extends LogoButton {
+class const LogoWideButton({super.buttonStyle, super.onPressed, super.key}) extends LogoButton {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).extension<LogoTheme>()!;
@@ -46,13 +43,13 @@ class const LogoWideButton({super.buttonStyle, super.onPressed, super.tooltip, s
       child: ElevatedButton(
         onPressed: onPressed,
         style: buttonStyle ?? theme.buttonStyle,
-        child: named(Image(image: theme.imageExpanded!, height: 69, fit: BoxFit.contain)),
+        child: Image(image: theme.imageExpanded!, height: 69, fit: BoxFit.contain),
       ),
     );
   }
 }
 
-class const LogoFabButton({super.buttonStyle, super.onPressed, super.tooltip, super.key}) extends LogoButton {
+class const LogoFabButton({super.buttonStyle, super.onPressed, super.key}) extends LogoButton {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).extension<LogoTheme>()!;
@@ -63,7 +60,6 @@ class const LogoFabButton({super.buttonStyle, super.onPressed, super.tooltip, su
       shape: style?.shape?.resolve({}),
       backgroundColor: style?.backgroundColor?.resolve({}),
       onPressed: onPressed,
-      tooltip: tooltip,
       child: const LogoImage(),
     );
   }
