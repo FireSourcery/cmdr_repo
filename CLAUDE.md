@@ -1,4 +1,4 @@
-# CLAUDE.md — Project Guide for AI Assistants
+# cmdr_repo
 
 ## Project Overview
 
@@ -102,11 +102,6 @@ dart format <files>
 
 ## Code Style & Conventions
 
-### Language & Framework
-- **Dart 3.x** with sound null safety
-- **Flutter** for widget packages
-- Minimum SDK constraints defined in each package's `pubspec.yaml`
-
 ### Naming
 - Effective Dart, except enums that mirror firmware ids (`MotPacketRequestId`, `MotPacketControlId`, …): they keep the C names and order of the Mot protocol.
 
@@ -121,7 +116,7 @@ dart format <files>
 ### Widget Conventions
 - Reusable widgets live in `cmdr/lib/widgets/` organized by feature subdirectory.
 - `IOField<T>` is the input/output field interface, built from an `IOFieldConfig<T>` (`IOFieldReader`, `IOFieldText`, `IOFieldMenu`, `IOFieldSwitch`, `IOFieldSlider`); compose with it as `VarIOField` does.
-- Use `FlyweightMenuSource` for context menus with shared menu item definitions: each menu is a `FlyweightMenu` from `source.create()`, bound at creation (the app's decision 0006).
+- Use `FlyweightMenuSource` for context menus with shared menu item definitions: each menu is a `FlyweightMenu` from `source.create()`, bound at creation.
 - `DialogAnchor` pattern for anchored dialogs and popups.
 
 ### Binary Data Conventions
@@ -144,12 +139,6 @@ dart format <files>
 - **Extension methods** are preferred for adding functionality to existing types (see cmdr `interfaces/`, struct_data `utilities/basic_ext.dart`, `utilities/num_ext.dart`).
 - **Keep packages independent** — `struct_data` has zero Flutter dependencies; `cmdr` may depend on `struct_data` but not vice versa.
 - Run `dart analyze` (struct_data) and `flutter analyze` (cmdr): no new issues over the current baseline. struct_data's lints are `lints/recommended`, the root rules and `avoid_print`; `example/` opts out of `avoid_print`.
-
-### Testing
-- Unit tests go in `test/` mirroring the `lib/` structure.
-- Pure logic and binary data tests use `package:test`.
-- Widget tests use `package:flutter_test`.
-- Name test files `*_test.dart`.
 
 ---
 
@@ -182,10 +171,8 @@ dart format <files>
 ## Common Pitfalls
 
 - **Don't import Flutter in `struct_data`** — it's a pure Dart package.
-- **VarNotifier disposal** — always dispose VarNotifiers when the owning widget/controller is disposed to avoid memory leaks.
 - **BitStruct field order** — bit fields are packed LSB-first by default; verify bit offset calculations match your hardware specification.
 - **Packet framing** — a new wire format is a `PacketCodec`, not a transformer: `HeaderParser` is the only code that sees a partial frame. A shape whose `headerOf` is an `ffi.Struct` also overrides `PacketCodec.prefixOf` with a struct sized to `prefixLength`, because `Struct.create` throws below its own length (struct_data `doc/packet_design.md`).
-- **File paths** — use `path` package for cross-platform path handling in file storage implementations.
 - **Primary constructors** are the house style: `class const X(final int a) extends Y`, initializers after `this :`. Run `dart fix` one `--code` at a time and read the diff.
 - **pub.dev names** — pub.dev's `cmdr` is an unrelated package, and pub.dev's `struct_data` 0.1.3 differs from the local copy under the same version. cmdr's pubspec names struct_data in hosted form so it stays publishable; the workspace resolves it locally, consumers override it.
 - **Commented-out code** is design intent parked mid-implementation, not dead code.
