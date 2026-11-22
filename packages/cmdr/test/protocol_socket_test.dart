@@ -23,9 +23,9 @@ class _RecordingProtocol(super.link, super.codec) extends Protocol {
 
 VersionResponseValues _version(int protocol) => (protocol: protocol, library: 0, firmware: 0);
 
-Uint8List _versionFrame(int protocol) {
+Uint8List _versionFrame(int protocol, {int sequence = 0}) {
   final PacketBuffer frame = PacketBuffer(_codec);
-  frame.buildHeader(MotPacketRequestId.MOT_PACKET_VERSION, VersionResponse.cast(Uint8List.sublistView(frame.storage, _codec.dataFormat.headerLength)).build(_version(protocol)));
+  frame.buildHeader(MotPacketRequestId.MOT_PACKET_VERSION, VersionResponse.cast(Uint8List.sublistView(frame.storage, _codec.dataFormat.headerLength)).build(_version(protocol)), sequence);
   return Uint8List.fromList(frame.bytes);
 }
 
@@ -120,7 +120,7 @@ void main() {
       expect(protocol.errors, [_noMatchingRx]);
     });
 
-    test('two sockets outstanding on one id: the most recent request takes the answer, the first times out', () async {
+    test('two sockets outstanding on one id, no echo: the most recent request takes the answer, the first times out', () async {
       final MotProtocolSocket socketB = MotProtocolSocket(protocol);
 
       final Future<VersionResponseValues?> first = socket.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout);
@@ -128,11 +128,43 @@ void main() {
       final Future<VersionResponseValues?> second = socketB.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout);
       await pumpEventQueue();
 
-      link.receive(_versionFrame(7));
+      link.receive(_versionFrame(7)); // sequence 0: a device that does not echo
 
-      expect(await second, _version(7)); // [Protocol.mapResponse]: the most recent socket wins, absent a socket id on the wire
+      expect(await second, _version(7)); // the unsequenced slot: the most recent socket wins
       expect(await first, isNull);
       expect(protocol.errors, isEmpty);
+    });
+
+    test('echoed sequences resolve two outstanding requests on one id, oldest answered first', () async {
+      final MotProtocolSocket socketB = MotProtocolSocket(protocol);
+
+      final Future<VersionResponseValues?> first = socket.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout);
+      await pumpEventQueue();
+      final Future<VersionResponseValues?> second = socketB.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout);
+      await pumpEventQueue();
+
+      final int seqOfFirst = link.sent[0][3]; // the Sequence byte each request went out with
+      final int seqOfSecond = link.sent[1][3];
+      expect(seqOfFirst, isNot(0));
+      expect(seqOfFirst, isNot(seqOfSecond));
+
+      link
+        ..receive(_versionFrame(1, sequence: seqOfFirst))
+        ..receive(_versionFrame(2, sequence: seqOfSecond));
+
+      expect(await first, _version(1)); // lands on its own socket, not "most recent"
+      expect(await second, _version(2));
+      expect(protocol.errors, isEmpty);
+    });
+
+    test("a response carrying another exchange's sequence is dropped, and the request times out to null", () async {
+      final Future<VersionResponseValues?> request = socket.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout);
+      await pumpEventQueue();
+
+      link.receive(_versionFrame(9, sequence: link.sent[0][3] + 1)); // a late answer to an earlier request
+
+      expect(await request, isNull);
+      expect(protocol.errors, [_unexpectedRx]);
     });
   });
 

@@ -13,30 +13,24 @@ class _EnumVar() with VarValue<Color> {
   }
 }
 
-class const _NullableColorCodec() implements BinaryCodec<Color?> {
-  @override
-  Color? decode(int data) => Color.values.resolve(data);
-  @override
-  int encode(Color? view) => view!.index; // null never reaches encode: a null view never pends or commits
-}
-
 class _NullableEnumVar() with VarValue<Color?> {
   this {
-    codec = const _NullableColorCodec();
+    codec = const EnumUintNullable<Color>(Color.values);
   }
 }
 
-/// [EnumFormat]'s contract: a device value naming no enum member clamps to the nearest member, [VarValue.view] does not throw.
-/// A nullable V is the degrading alternative: null is the out-of-range decode and the synchronized state in one —
-/// it never pends, commits or encodes, and a view set to null reverts to the server view.
+/// [EnumFormat]'s contract: a device value naming no enum member falls back to the default member
+/// (`values.first`), [VarValue.view] does not throw. The nullable view ([EnumUintNullable]) is the honest degrade:
+/// null is the out-of-range decode and the synchronized state in one — it never pends, commits or encodes,
+/// and a view set to null reverts to the server view.
 void main() {
   group('VarValue over an enum codec', () {
     test('view of a known server value is the member', () {
       expect((_EnumVar()..serverData = 1).view, Color.green);
     });
 
-    test('view of an unknown server value clamps to the nearest member', () {
-      expect((_EnumVar()..serverData = 7).view, Color.blue);
+    test('view of an unknown server value falls back to the default member', () {
+      expect((_EnumVar()..serverData = 7).view, Color.red);
     });
 
     test('a num naming no member is refused, a file value is not clamped', () {

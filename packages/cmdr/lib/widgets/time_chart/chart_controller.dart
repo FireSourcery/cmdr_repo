@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:math';
 
 import 'package:async/async.dart';
+import 'package:collection/collection.dart';
 
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -65,7 +66,7 @@ class ChartController({
   /// a fresh capture buffer for the current entries; loaded data may hold more lines than [entriesMax]
   void _resetCapture() {
     _chartData = ChartData.zero(samplesMax: samplesMax, linesMax: max(entriesMax, chartEntries.length), lineNames: chartEntries.map((e) => e.name));
-    _isExternalData = false;
+    _mode = const CaptureMode();
     stopwatch.reset();
   }
 
@@ -79,14 +80,21 @@ class ChartController({
 
   /// view data. independent of data generators
   ChartData _chartData; // line data models, derive from entry, file storage
-  bool _isExternalData = false; // assigned [chartData]: viewed raw and never appended to
+
+  /// which source [chartData] is, carrying that source's view rules
+  ChartMode _mode = const CaptureMode();
+  ChartMode get mode => _mode;
+
   ChartData get chartData => _chartData;
+
+  /// Enters [FileMode]: the live selection is held aside (across further loads), and the
+  /// loaded lines become the entries — their getters serve each series' last value, so the
+  /// legend trails the file's final numbers rather than a stub 0.
   set chartData(ChartData value) {
     stop();
     _chartData = value;
-    _isExternalData = true;
-    // match chart entries, values getters disabled
-    (chartEntries..clear()).addAll(_chartData.lineEntries.map((e) => ChartEntry(name: e.name, valueGetter: () => 0)));
+    _mode = FileMode(switch (_mode) { FileMode(:final heldLive) => heldLive, CaptureMode() => List.of(chartEntries) });
+    (chartEntries..clear()).addAll(_chartData.lineEntries.map((e) => ChartEntry(name: e.name, valueGetter: () => e.values.lastOrNull ?? 0)));
     stopwatch.reset();
     _entriesVersion.value++;
     notifyListeners();
@@ -109,7 +117,12 @@ class ChartController({
   bool get isStopped => !isActive;
 
   void start() {
-    if (_isExternalData) _resetCapture(); // loaded data is view-only
+    if (_mode case FileMode(:final heldLive)) {
+      // leaving the file view re-applies the held live selection; the upper layer re-selects nothing
+      (chartEntries..clear()).addAll(heldLive);
+      _resetCapture();
+      _entriesVersion.value++;
+    }
     hideTouchData();
     startPeriodic(updateInterval, _updateData);
   }
@@ -119,16 +132,14 @@ class ChartController({
     stopPeriodic();
   }
 
-  /// view config
-  bool get useNormalizedY => !_isExternalData; // capture normalized by [ChartEntry.normalRef]; loaded data raw, null axes autoscale
-
-  double? get yMin => (useNormalizedY) ? -1.1 : _yMin;
+  /// view config — each mode owns its range and spot mapping
+  double? get yMin => switch (_mode) { CaptureMode() => -1.1, FileMode() => _yMin };
   set yMin(double? value) {
     _yMin = value;
     // notifyListeners();
   }
 
-  double? get yMax => (useNormalizedY) ? 1.1 : _yMax;
+  double? get yMax => switch (_mode) { CaptureMode() => 1.1, FileMode() => _yMax };
   set yMax(double? value) {
     _yMax = value;
     // notifyListeners();
@@ -140,12 +151,9 @@ class ChartController({
   // double get tViewRange => ;
   // double get tSamplesRange => updateInterval.inSeconds * chartData.samplesMax * 1.0;
 
-  List<FlSpot> _flSpotsViewOf(int index) => [...chartData.lineDataPoints(index).map((e) => FlSpot(e.x, e.y))];
-  List<FlSpot> flSpotsViewNormalized(int index) => [...chartData.lineDataPoints(index).map((e) => FlSpot(e.x, e.y / chartEntries[index].normalRef))];
-
   List<FlSpot> flSpots(int index) {
     if (index >= chartData.lineEntries.length) return [];
-    return (useNormalizedY) ? flSpotsViewNormalized(index) : _flSpotsViewOf(index);
+    return [...chartData.lineDataPoints(index).map((e) => FlSpot(e.x, _mode.spotYOf(chartEntries[index], e.y)))];
   }
 
   /// Visual options
@@ -254,18 +262,24 @@ abstract mixin class TimerNotifier() implements ChangeNotifier {
   }
 }
 
-// todo state
-// sealed class ChartMode {
-//   double? get yMin;
-//   double? get yMax;
-//   set yMin(double? value);
-//   set yMax(double? value);
-//   double get tMin;
-//   double get tMax;
-//   set tMin(double value);
-//   set tMax(double value);
+/// Which source [ChartController.chartData] is, each owning its view rules — the type in
+/// place of the provenance flag. The ranges stay on the controller (they read its fields);
+/// the per-point mapping is the mode's.
+sealed class ChartMode() {
+  /// The y the view plots for a stored [y] of [entry].
+  double spotYOf(ChartEntry entry, double y);
+}
 
-//   List<FlSpot> dataOf(int index);
-//   void start();
-//   void stop();
-// }
+/// The controller's own capture: view normalized by [ChartEntry.normalRef] inside the
+/// fixed ±1.1 window, rolling buffer, appended by the tick.
+final class const CaptureMode() implements ChartMode {
+  @override
+  double spotYOf(ChartEntry entry, double y) => y / entry.normalRef;
+}
+
+/// A loaded file: raw view on autoscaled (or user-set) axes, fixed span, never appended to.
+/// Holds the live selection aside; leaving the file view restores it.
+final class const FileMode(final List<ChartEntry> heldLive) implements ChartMode {
+  @override
+  double spotYOf(ChartEntry entry, double y) => y;
+}

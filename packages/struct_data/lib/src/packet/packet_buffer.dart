@@ -56,14 +56,14 @@ base class PacketBuffer(@override final PacketCodec codec, [int? size]) extends 
 
   /// Also brings the end in to the frame the header describes.
   @override
-  void buildHeader(PacketId id, [PayloadMeta meta = PayloadMeta.empty]) {
+  void buildHeader(PacketId id, [PayloadMeta meta = PayloadMeta.empty, int sequence = 0]) {
     // An `assert`, not a throw: a payload's size comes from its own struct, so this is a table
     // error rather than anything the link can produce. A payload that actually overruns is
     // stopped by the bounds check on its own write into the span it was handed — this catches
     // only one *declaring* a length it did not write.
     assert(meta.length <= codec.payloadLengthMax, 'declared payload exceeds the frame');
 
-    super.buildHeader(id, meta);
+    super.buildHeader(id, meta, sequence);
     viewLength = codec.formatOf(id).frameLengthOf(meta.length);
   }
 
@@ -73,9 +73,9 @@ base class PacketBuffer(@override final PacketCodec codec, [int? size]) extends 
   /// frame's body may have just been written over by the payload that threw, leaving a
   /// valid-looking header on contents that no longer match it.
   @override
-  PayloadMeta buildRequest<T, R>(PacketRequestId<T, R> id, T values) {
+  PayloadMeta buildRequest<T, R>(PacketRequestId<T, R> id, T values, {int sequence = 0}) {
     try {
-      return super.buildRequest(id, values);
+      return super.buildRequest(id, values, sequence: sequence);
     } on Object {
       clear();
       rethrow;

@@ -54,6 +54,8 @@ final class const MotDataFormat() with PacketFrameFormat {
   @override
   ByteField get lengthField => const ByteField<Uint8>(2);
   @override
+  ByteField get sequenceField => const ByteField<Uint8>(3);
+  @override
   ByteField get checksumField => const ByteField<Uint16>(4);
 
   /// Read and written as a struct with named fields, rather than through the descriptors.
@@ -138,6 +140,12 @@ base class MotPacketControlHeader extends Struct implements PacketHeader {
   int get lengthField => 4;
   @override
   set lengthField(int value) {}
+
+  /// No sequence on the wire: a control frame answers whichever exchange is open.
+  @override
+  int get sequenceField => 0;
+  @override
+  set sequenceField(int value) {}
 
   @override
   int frameLength() => 4;

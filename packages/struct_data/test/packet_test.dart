@@ -117,6 +117,12 @@ final class const ManualHeader(final ByteData frame) implements PacketHeader {
   @override
   set checksumField(int value) => frame.setUint16(4, value, Endian.little);
 
+  /// Declares no sequence: byte 3 stays the caster's own stamp.
+  @override
+  int get sequenceField => 0;
+  @override
+  set sequenceField(int value) {}
+
   @override
   int frameLength() => lengthField;
 

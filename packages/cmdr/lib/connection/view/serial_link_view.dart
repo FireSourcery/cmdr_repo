@@ -21,6 +21,13 @@ class SerialLinkConfigController(final SerialLink serialLink) with ChangeNotifie
     notifyListeners();
   }
 
+  /// Re-reads the configured port against the ports present now: details appear once an
+  /// adapter is plugged in, and go when it is pulled. The menu's own list is read on open.
+  void refresh() {
+    portDetails = _detailsOf(serialLink.portConfigName);
+    notifyListeners();
+  }
+
   static PortDetails? _detailsOf(String? name) => (SerialPort.availablePorts.contains(name)) ? SerialPort(name!).takeDetails() : null;
 }
 
@@ -41,24 +48,35 @@ abstract class const SerialLinkView._inner(final SerialLinkConfigController conf
 class const SerialLinkPortView(super.configController, {super.key}) extends SerialLinkView {
   this : super._inner();
 
-  List<PopupMenuEntry<String>> itemBuilder(_) => [for (final portString in SerialLink.portsAvailable) PopupMenuItem(value: portString, child: Text(portString))];
+  /// The ports present at open; with none, one disabled row says so instead of an empty menu.
+  List<PopupMenuEntry<String>> itemBuilder(_) => switch (SerialLink.portsAvailable) {
+    [] => const [PopupMenuItem(enabled: false, child: Text('No serial ports — connect an adapter'))],
+    final ports => [for (final portString in ports) PopupMenuItem(value: portString, child: Text(portString))],
+  };
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      itemBuilder: itemBuilder,
-      initialValue: serialLink.portConfigName,
-      onSelected: configController.updatePortName,
-      position: PopupMenuPosition.under,
-      clipBehavior: Clip.hardEdge,
-      tooltip: 'Serial Port Name',
-      child: InputDecorator(
-        decoration: const InputDecoration(labelText: 'Port', isDense: false),
-        child: ListenableBuilder(
-          listenable: configController,
-          builder: (context, child) => Text(serialLink.portConfigName ?? 'No Ports Found'),
+    return Row(
+      children: [
+        Expanded(
+          child: PopupMenuButton<String>(
+            itemBuilder: itemBuilder,
+            initialValue: serialLink.portConfigName,
+            onSelected: configController.updatePortName,
+            position: PopupMenuPosition.under,
+            clipBehavior: Clip.hardEdge,
+            tooltip: 'Serial Port Name',
+            child: InputDecorator(
+              decoration: const InputDecoration(labelText: 'Port', isDense: false),
+              child: ListenableBuilder(
+                listenable: configController,
+                builder: (context, child) => Text(serialLink.portConfigName ?? 'No Ports Found'),
+              ),
+            ),
+          ),
         ),
-      ),
+        IconButton(icon: const Icon(Icons.refresh), tooltip: 'Rescan ports', onPressed: configController.refresh),
+      ],
     );
   }
 }

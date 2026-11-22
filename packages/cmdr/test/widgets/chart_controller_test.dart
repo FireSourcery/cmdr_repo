@@ -32,18 +32,30 @@ void main() {
   });
 
   group('after a load', () {
-    test('the data is viewed raw: axes autoscale, spots unscaled', () {
+    test('the data is viewed raw: axes autoscale, spots unscaled, and the entries serve each series\' last value', () {
       final controller = ChartController();
       addTearDown(controller.dispose);
 
       controller.chartData = ChartData.fromMap(loadedMap());
 
+      expect(controller.mode, isA<FileMode>());
       expect((controller.yMin, controller.yMax), (null, null));
       expect(controller.flSpots(0).map((e) => e.y), [0.0, 100.0, 200.0]);
+      expect(controller.chartEntries.map((e) => e.valueGetter()), [200.0, 1.5]); // the legend trails the file's final numbers
     });
 
-    testWidgets('start begins a fresh capture under the loaded names, instead of appending into the loaded series', (tester) async {
-      final controller = ChartController();
+    test('a file wider than the selection cap is viewed whole', () {
+      final controller = ChartController(); // entriesMax 8
+      addTearDown(controller.dispose);
+
+      controller.chartData = ChartData.fromMap(wideMap(10));
+
+      expect(controller.chartData.lineEntries, hasLength(10));
+      expect(controller.chartEntries, hasLength(10));
+    });
+
+    testWidgets('start leaves the file view, re-applies the held live selection, and captures fresh', (tester) async {
+      final controller = ChartController(chartEntries: [ChartEntry(name: 'Iq', valueGetter: () => 1, normalRef: 2)]);
       addTearDown(controller.dispose);
       controller.chartData = ChartData.fromMap(loadedMap());
 
@@ -51,25 +63,22 @@ void main() {
       await tester.pump(controller.updateInterval);
       controller.stop();
 
-      expect(controller.chartData.lineEntries.map((e) => e.name), ['Speed', 'Iq']);
+      expect(controller.mode, isA<CaptureMode>());
+      expect(controller.chartEntries.map((e) => e.name), ['Iq']); // the selection held at load, not the loaded names
+      expect(controller.chartData.lineEntries.map((e) => e.name), ['Iq']);
       expect(controller.chartData.timeData.values.first, 0.0); // the fresh buffer, not the loaded series
       expect(controller.chartData.timeData.values, hasLength(2)); // seed + one sample
-      expect(controller.chartData.lineEntries.map((e) => e.values), everyElement(hasLength(2)));
       expect((controller.yMin, controller.yMax), (-1.1, 1.1)); // the capture view again
     });
 
-    testWidgets('start keeps every line of a file wider than the selection cap', (tester) async {
-      final controller = ChartController(); // entriesMax 8
+    test('a second load keeps the selection held at the first', () {
+      final controller = ChartController(chartEntries: [ChartEntry(name: 'Iq', valueGetter: () => 1)]);
       addTearDown(controller.dispose);
-      controller.chartData = ChartData.fromMap(wideMap(10));
 
-      controller.start();
-      await tester.pump(controller.updateInterval);
-      controller.stop();
+      controller.chartData = ChartData.fromMap(loadedMap());
+      controller.chartData = ChartData.fromMap(wideMap(3));
 
-      expect(controller.chartData.lineEntries, hasLength(10));
-      expect(controller.chartData.timeData.values.first, 0.0);
-      expect(controller.chartData.lineEntries.map((e) => e.values), everyElement(hasLength(2)));
+      expect((controller.mode as FileMode).heldLive.map((e) => e.name), ['Iq']);
     });
 
     testWidgets("a reselect captures at the controller's sizes, not the loaded file's", (tester) async {

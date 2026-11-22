@@ -172,9 +172,12 @@ abstract mixin class Packet {
   /// has run: the payload reports its size and this converts, which is the same division
   /// `BUILD_TX_FRAME` draws on the device.
   ///
-  /// The header is cleared first, so reserved bytes — a sequence counter, an option byte —
-  /// never carry whatever the previous frame left there. Checksum last: it covers the length.
-  void buildHeader(PacketId id, [PayloadMeta meta = PayloadMeta.empty]) {
+  /// The header is cleared first, so reserved bytes — an option byte — never carry whatever
+  /// the previous frame left there. Checksum last: it covers the length and the sequence.
+  ///
+  /// [sequence] is written where the shape carries one and ignored where it does not —
+  /// 0, the default, is "unsequenced" on the wire.
+  void buildHeader(PacketId id, [PayloadMeta meta = PayloadMeta.empty, int sequence = 0]) {
     final PacketFrameFormat shape = codec.formatOf(id);
     final ByteData frame = storage;
 
@@ -185,7 +188,8 @@ abstract mixin class Packet {
     final PacketHeader written = shape.headerOf(frame)
       ..startField = codec.startId
       ..idField = id.intId
-      ..lengthField = shape.frameLengthOf(meta.length);
+      ..lengthField = shape.frameLengthOf(meta.length)
+      ..sequenceField = sequence;
 
     if (shape.hasChecksum) written.checksumField = shape.checksumOf(frame, written.frameLength());
   }
@@ -193,9 +197,9 @@ abstract mixin class Packet {
   /// A whole frame: [buildPayload], then the [buildHeader] describing what it wrote.
   ///
   /// In that order because the header carries a length only the payload knows.
-  PayloadMeta buildRequest<T, R>(PacketRequestId<T, R> id, T values) {
+  PayloadMeta buildRequest<T, R>(PacketRequestId<T, R> id, T values, {int sequence = 0}) {
     final PayloadMeta meta = buildPayload<T>(id, values);
-    buildHeader(id, meta);
+    buildHeader(id, meta, sequence);
     return meta;
   }
 

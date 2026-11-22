@@ -8,10 +8,19 @@ import 'link.dart';
 
 /// Hold Link, Format, and common state
 class Protocol(final Link link, final PacketCodec codec) {
-  /// Keyed by the wire byte, not by [PacketId]: a response is its own id and may share its
-  /// request's byte, so the two are different objects that must route to the same socket.
-  final Map<int, ProtocolSocket> respSocketMap = {};
+  /// Keyed by `(wire byte, sequence)`, not by [PacketId]: a response is its own id and may
+  /// share its request's byte, so the two are different objects that must route to the same
+  /// socket. Sequence 0 is the unsequenced slot — control frames, a device that does not echo
+  /// — where the most recent socket wins. Entries are never unmapped: a stale `(id, sequence)`
+  /// routes a late answer to the socket that asked, which drops it by sequence, and the
+  /// rolling counter bounds the table at 255 entries per id.
+  final Map<(int, int), ProtocolSocket> respSocketMap = {};
   final Lock _lock = Lock();
+
+  /// Per-exchange tag, echoed by the device into its answer — the wire's name for one
+  /// outstanding request. Rolls 1..255; 0 stays "unsequenced".
+  int _sequence = 0;
+  int nextSequence() => _sequence = _sequence % 255 + 1;
 
   StreamSubscription<Packet>? _packetSubscription; // state for is started
   /// begin Socket Rx, once per link session: each connect opens a new reader, and a [PacketTransformer] binds once.
@@ -27,14 +36,14 @@ class Protocol(final Link link, final PacketCodec codec) {
   }
 
   /// central distributor for socket streams
-  /// limitations:
-  ///     packet responseId matches to single most recent socket, unless it is implemented with socket id
-  //      sync ids is passed to all sockets, alternatively 2 levels of keys
+  ///
+  /// An echoed sequence names its exchange exactly; sequence 0 — a control frame, or a device
+  /// that does not echo — falls back to the id's unsequenced slot, the most recent requester.
   //  if sockets implements listen on the transformed stream, although the observer pattern is still implemented,
   //  the check id routine must run for each socket. but a map would not be necessary.
   void _demux(Packet packet) {
     debugLog("RX $packet");
-    if (respSocketMap[packet.idField] case ProtocolSocket socket) {
+    if (respSocketMap[(packet.idField, packet.header.sequenceField)] ?? respSocketMap[(packet.idField, 0)] case ProtocolSocket socket) {
       socket.add(packet);
     } else {
       onError(const ProtocolException('No matching socket'));
@@ -43,7 +52,10 @@ class Protocol(final Link link, final PacketCodec codec) {
 
   @protected
   Future<void> trySend(Packet packet) async {
-    assert(link.isConnected);
+    // A guard, not the old debug assert: a disconnect races the poll and push streams by
+    // design, so the link's state is wire state. Throwing fails the exchange at once — in
+    // every build mode — instead of sending into a dead port and arming its recv timeout.
+    if (!link.isConnected) throw const ProtocolException('Link down');
     try {
       debugLog("TX $packet");
       return await link.send(packet.bytes); // lock buffer, or await on blocking function
@@ -54,27 +66,29 @@ class Protocol(final Link link, final PacketCodec codec) {
     } finally {}
   }
 
-  // socket unique per packetId for now
-  // alternatively Map<(PacketId, ProtocolSocket), ProtocolSocket>
-  /// `listenResponse` - map responseId to socket
+  /// `listenResponse` - map responseId to socket. Control shapes carry no sequence, so the
+  /// unsequenced slot: most recent socket wins.
   void mapResponse(PacketId responseId, ProtocolSocket socket) {
     _lock.synchronized(() {
-      respSocketMap[responseId.intId] = socket; // most recent socket wins, absent a socket id on the wire
+      respSocketMap[(responseId.intId, 0)] = socket;
     });
   }
 
   // use the same id if responseId is not defined
-  void mapRequestResponse(PacketRequestId requestId, ProtocolSocket socket) {
-    respSocketMap[requestId.responseId] = socket;
+  /// Both slots: the exchange's own under [sequence], and the unsequenced fallback for a
+  /// device that answers sequence 0.
+  void mapRequestResponse(PacketRequestId requestId, ProtocolSocket socket, [int sequence = 0]) {
+    respSocketMap[(requestId.responseId, sequence)] = socket;
+    respSocketMap[(requestId.responseId, 0)] = socket;
   }
 
-  // if sync packet doest not contain socket id in then map all sync ids to socket requesting sync. 1 stateful request active max
+  // sync packets do not carry a sequence: map all sync ids to the socket requesting sync. 1 stateful request active max
   // alternatively send ack to all sockets
   void mapSync(ProtocolSocket socket) {
     _lock.synchronized(() {
-      respSocketMap[codec.ack.intId] = socket;
-      respSocketMap[codec.nack.intId] = socket;
-      respSocketMap[codec.abort.intId] = socket;
+      respSocketMap[(codec.ack.intId, 0)] = socket;
+      respSocketMap[(codec.nack.intId, 0)] = socket;
+      respSocketMap[(codec.abort.intId, 0)] = socket;
     });
   }
 
@@ -148,6 +162,8 @@ class ProtocolSocket implements Sink<Packet> {
   final Lock _lock = Lock();
 
   Completer<Packet>? _recved; // sync completer: latches a received packet and calls parse as soon as complete() is called. Null while idle: nothing sent awaits an answer.
+
+  int _txSequence = 0; // the current exchange's wire tag; what an echoing device sends back
 
   int waitingOnLockCount = 0;
   // ProtocolException status = ProtocolException.ok; // use eventSink
@@ -237,11 +253,12 @@ class ProtocolSocket implements Sink<Packet> {
   // alternatively lock out buffer only
   @protected
   Future<PayloadMeta> sendRequest<V>(PacketRequestId<V, dynamic> packetId, V requestArgs) async {
-    protocol.mapRequestResponse(packetId, this); // request always paired with response, so map here
+    _txSequence = protocol.nextSequence();
+    protocol.mapRequestResponse(packetId, this, _txSequence); // request always paired with response, so map here
     packetBufferIn.clear();
     _recved = Completer<Packet>.sync(); // arm latch before send; also discards any stale post-completion packet
 
-    final PayloadMeta requestMeta = packetBufferOut.buildRequest(packetId, requestArgs);
+    final PayloadMeta requestMeta = packetBufferOut.buildRequest(packetId, requestArgs, sequence: _txSequence);
     timer.reset();
     await protocol.trySend(packetBufferOut.view);
     return requestMeta;
@@ -338,6 +355,12 @@ class ProtocolSocket implements Sink<Packet> {
   void add(Packet event) {
     timer.stop();
     // socket table does not unmap. might receive packets following completion, or while idle
+    // a sequenced frame answers one exchange: another's tag is a late answer to an earlier
+    // request, dropped even while armed. 0 — control frames, no echo — passes.
+    if (event.header.sequenceField case final int seq when seq != 0 && seq != _txSequence) {
+      protocol.onError(const ProtocolException('Unexpected Rx'));
+      return;
+    }
     if (_recved case final Completer<Packet> latch when !latch.isCompleted) {
       packetBufferIn.copy(event.bytes); // sets buffer length to packet length, [PacketTransformer] handles max buffer length
       latch.complete(packetBufferIn.view); // latch: caught even if the recv awaits after this

@@ -102,8 +102,13 @@ abstract mixin class PacketFrameFormat() {
   /// Absent on a shape that carries no integrity field.
   ByteField? get checksumField => null;
 
+  /// Absent on a shape that carries no sequence. On the wire 0 means unsequenced — a frame
+  /// answering no particular request — so a protocol that stamps one counts 1..n.
+  ByteField? get sequenceField => null;
+
   bool get hasLength => lengthField != null;
   bool get hasChecksum => checksumField != null;
+  bool get hasSequence => sequenceField != null;
 
   /// Total frame length for [payloadLength] bytes of body. A shape with no length field
   /// carries no payload.
@@ -180,6 +185,10 @@ abstract interface class PacketHeader() implements PacketHeaderPrefix {
   int get checksumField;
   set checksumField(int value);
 
+  /// Reports 0 — unsequenced — and ignores writes, where the shape declares no sequence.
+  int get sequenceField;
+  set sequenceField(int value);
+
   /// Never null here: a full header carries the length field a prefix may have to defer to.
   @override
   int frameLength();
@@ -246,6 +255,11 @@ final class const _FormatHeader(final PacketFrameFormat _format, final ByteData 
   int get checksumField => _format.checksumField?.getWord(_frame, _format.endian) ?? 0;
   @override
   set checksumField(int value) => _format.checksumField?.setWord(_frame, value, _format.endian);
+
+  @override
+  int get sequenceField => _format.sequenceField?.getWord(_frame, _format.endian) ?? 0;
+  @override
+  set sequenceField(int value) => _format.sequenceField?.setWord(_frame, value, _format.endian);
 
   @override
   int frameLength() => lengthField;

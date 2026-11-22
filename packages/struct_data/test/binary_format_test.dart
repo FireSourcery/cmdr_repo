@@ -93,9 +93,9 @@ void main() {
 
     test('range covers the member indices', () => expect(format.binaryRange, (min: 0, max: 2)));
 
-    test('decode by index, unknown clamps to the nearest member', () {
+    test('decode by index, unknown falls back to the default member', () {
       expect(format.decode(2), Direction.forward);
-      expect(format.decode(9), Direction.forward);
+      expect(format.decode(9), Direction.reverse);
     });
 
     test('encode is the index', () => expect(format.encode(Direction.neutral), 1));

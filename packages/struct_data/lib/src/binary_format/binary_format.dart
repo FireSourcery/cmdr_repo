@@ -129,11 +129,20 @@ class const EnumFormat<S extends NativeType, V extends Enum>(final List<V> value
 class const EnumOffsetFormat<S extends NativeType, V extends Enum>(super.values, final int zeroIndex) extends EnumFormat<S, V> with EnumCodecByOffset<V> {
   this : assert(S != NativeType, 'Must specify storage type S for EnumOffsetFormat');
   get binaryRange => (min: 0 - zeroIndex, max: values.length - zeroIndex - 1);
-  V decode(int data) => values.byIndexClamped(signedOf(data) + zeroIndex);
+  V decode(int data) => values.byIndex(signedOf(data) + zeroIndex, values.elementAt(zeroIndex));
   int encode(V view) => (view.index - zeroIndex).clamp(binaryRange.min, binaryRange.max);
 }
 
+/// The nullable view, the additional set for `V?`: decode degrades a data value naming no member to null —
+/// a newer device's value shows as its number, not as a member it is not. The member list stays `V extends Enum`.
+class const EnumNullableFormat<S extends NativeType, V extends Enum>(final List<V> values) extends BinaryFormat<S, V?> {
+  get binaryRange => (min: 0, max: values.length - 1);
+  V? decode(int data) => values.byIndexOrNull(data);
+  int encode(V? view) => view!.index; // null never reaches encode: a caller encodes only a named member
+}
+
 typedef EnumUint<V extends Enum> = EnumFormat<NativeType, V>;
+typedef EnumUintNullable<V extends Enum> = EnumNullableFormat<NativeType, V>;
 typedef EnumInt8<V extends Enum> = EnumOffsetFormat<Int8, V>;
 typedef EnumInt16<V extends Enum> = EnumOffsetFormat<Int16, V>;
 typedef EnumInt32<V extends Enum> = EnumOffsetFormat<Int32, V>;

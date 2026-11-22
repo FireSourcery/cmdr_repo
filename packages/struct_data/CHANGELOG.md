@@ -16,6 +16,7 @@ Breaking:
 * `ByteData.arrayAt` with a null length covers whole elements of `T` to the end of the view, and asserts that the request lies inside the view. `arrayOrNullAt` tests the same extent, counting `length` in elements of `T`; it compared the element count against bytes.
 * `NumDataScale.dataOf` and the default conversion of `BinaryQuantityCodec` round to the nearest word. They truncated, which read a value back one count low about half the time. `BinaryQuantityCodec.encode` clamps the result to the format's `binaryRange`, so nothing out of range reaches the wire.
 * Requires Dart 3.13 (primary constructors).
+* `PacketHeader` declares `sequenceField`, described by `PacketFrameFormat.sequenceField` (absent by default): a shape without one reports 0 — "unsequenced" — and ignores writes, like the other neutral fields. `buildHeader` and `buildRequest` take a `sequence` (default 0), written where the shape carries it, before the checksum that covers it. Implementors of `PacketHeader` gain the two members.
 
 Added:
 * `EnumeratedField` and `Enumerated`.
