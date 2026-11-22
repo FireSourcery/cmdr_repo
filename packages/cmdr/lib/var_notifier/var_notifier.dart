@@ -178,6 +178,7 @@ mixin class VarValue<V>() {
   ///   [serverData] is public for `Read Only Mode` vars setter access, may directly access serverData. [_viewValue] is not updated;
   int serverData = 0; // Server data. in sync with server by receive and commit to transmit.
   V? _viewValue; // User view - BOTH cached UI changes + pending before commit. (null => synchronized). Cached storage as view + effectively LastUpdateFlag
+  // For a nullable V, null remains the synchronized state: a null view never pends, commits or encodes; setting it reverts to [viewOf] of [serverData].
 
   /// [data] to/from server. Always accept server data.
 
@@ -203,7 +204,7 @@ mixin class VarValue<V>() {
   /// restore get [view] to reflect serverData, [viewOf(serverData)],
   // No notification needed - view value doesn't change
   void commitView() {
-    if (_viewValue case V val) {
+    if (_viewValue case final val?) {
       serverData = dataOf(val); // update in case of write only var, no server polling updates
       _viewValue = null; // unblocks further [data] updates to affect [view]
     }
@@ -212,7 +213,7 @@ mixin class VarValue<V>() {
   // Only commit if the pending value hasn't changed since we sent it
   // compare on serverData would not work for write-only vars
   void commitViewOnResponse(int sentDataValue) {
-    if (_viewValue case V val when dataOf(val) == sentDataValue) {
+    if (_viewValue case final val? when dataOf(val) == sentDataValue) {
       serverData = sentDataValue;
       _viewValue = null;
     }
@@ -250,7 +251,7 @@ mixin class VarValue<V>() {
       const (bool) => (newValue != 0) as V,
       // stored as data. A device value clamps on decode; file or user input naming no view is refused
       _ => switch (viewOf(newValue as int)) {
-        final V named when dataOf(named) == newValue => named,
+        final named? when dataOf(named) == newValue => named,
         _ => throw RangeError.value(newValue, 'numView', 'names no view'),
       },
     };

@@ -13,14 +13,19 @@ part 'bool_map.dart';
 /// A special case of [FixedMap], all values retrieve from a [Bits] object
 /// Map operators implemented by subclass depending on V type, int or bool.
 abstract interface class const BitsMap<K, V>._(@override final List<K> keys) with MapBase<K, V> implements Map<K, V> {
+  /// Runtime-dispatched on the key list's element type. The bool arms carry the caller's [K], so any key
+  /// type builds a `BoolMap<K>`. A [BitField] list builds a [BitFieldMap] of the base type only: an erased
+  /// [K] cannot instantiate `MutableBitFieldMap<K>`, so a subtype `K` goes through [BitFieldMap.of], which
+  /// keeps the bound — asking for one here is an [ArgumentError], not a [TypeError] (ruling D4, 2026-11-21).
   factory BitsMap.of(List<K> keys, [int bits = 0, bool mutable = true]) {
-    return switch (keys) {
-      List<BitIndexField> keys => mutable ? MutableBoolMap(keys, Bits(bits)) : ConstBoolMap(keys, Bits(bits)),
-      List<BitField> keys => mutable ? MutableBitFieldMap(keys, Bits(bits)) : ConstBitFieldMap(keys, Bits(bits)),
-      List<Enum> keys => mutable ? MutableBoolMap(keys, Bits(bits)) : ConstBoolMap(keys, Bits(bits)),
-      List<dynamic> keys when (keys.first.index == keys.first.index) => mutable ? MutableBoolMap(keys, Bits(bits)) : ConstBoolMap(keys, Bits(bits)),
+    final BitsMap<Object?, Object?> built = switch (keys) {
+      List<BitIndexField> _ => mutable ? MutableBoolMap<K>(keys, Bits(bits)) : ConstBoolMap<K>(keys, Bits(bits)),
+      List<BitField> fields => mutable ? MutableBitFieldMap(fields, Bits(bits)) : ConstBitFieldMap(fields, Bits(bits)),
+      List<Enum> _ => mutable ? MutableBoolMap<K>(keys, Bits(bits)) : ConstBoolMap<K>(keys, Bits(bits)),
+      List<dynamic> list when (list.first.index == list.first.index) => mutable ? MutableBoolMap<K>(keys, Bits(bits)) : ConstBoolMap<K>(keys, Bits(bits)),
       [...] => throw UnimplementedError(),
-    } as BitsMap<K, V>;
+    };
+    return (built is BitsMap<K, V>) ? built : (throw ArgumentError('the keys build a ${built.runtimeType}, not a BitsMap<$K, $V>; a subtype K carries its bound through BitFieldMap.of'));
   }
 
   Bits get bits;

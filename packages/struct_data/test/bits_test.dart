@@ -232,5 +232,19 @@ void main() {
       expect(map, isA<BoolMap<Enum>>());
       expect(map[Toggle.c], isTrue);
     });
+
+    test('a subtype K builds its BoolMap, carried through (ruling D4)', () {
+      final map = BitsMap<Toggle, bool>.of(Toggle.values, 5);
+      expect(map, isA<BoolMap<Toggle>>());
+      expect(map[Toggle.c], isTrue);
+    });
+
+    test('BitField keys with a subtype K are an ArgumentError naming BitFieldMap.of, not a TypeError', () {
+      expect(
+        () => BitsMap<FlagField, int>.of(FlagField.values),
+        throwsA(isA<ArgumentError>().having((e) => '${e.message}', 'message', contains('BitFieldMap.of'))),
+      );
+      expect(BitFieldMap.of(FlagField.values, const Bits.allZeros()), isA<BitFieldMap<FlagField>>()); // the bound-carrying path
+    });
   });
 }

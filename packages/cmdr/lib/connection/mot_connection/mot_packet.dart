@@ -691,6 +691,7 @@ base class MemReadRequest extends Struct implements Payload<MemReadRequestValues
   PayloadMeta build(MemReadRequestValues args) {
     address = args.address;
     size = args.size;
+    resv = 0; // the device never reads it; zeroed so a reused buffer sends no stale byte (ruling D4, 2026-11-21)
     config = args.config;
     return const PayloadMeta(8);
   }
@@ -745,6 +746,7 @@ base class MemWriteRequest extends Struct implements Payload<MemWriteRequestValu
     if (args.size > sizeMax) throw ArgumentError('Max Length $sizeMax: ${args.size}');
     address = args.address;
     size = args.size;
+    resv = 0; // as [MemReadRequest.build]
     config = args.config;
     // loops on size. args.data.length may be greater; a shorter one throws RangeError
     for (var index = 0; index < args.size; index++) {

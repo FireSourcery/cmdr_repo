@@ -38,6 +38,7 @@ Added:
 * `MainMenu`, `MenuContainer` and `BottomSheetButton` take a `backdrop` widget; the background image is now optional. The menu paints it behind its content; the button bar paints it over its surface and border and under its button, taps passing through. The app draws its animated borders there.
 
 Fixed:
+* `MemReadRequest.build` and `MemWriteRequest.build` zero their `Resv` byte: a reused packet buffer no longer sends it stale (the device never read it; the wire bytes change).
 * A chart data load shows: `ChartLegend` rebuilds its rows when the entry set changes (`ChartController.entriesListenable`, wired by `ChartLegend.of`), not on data ticks.
 * Loaded chart data is viewed raw on autoscaled axes (`yMin`/`yMax` null) instead of clipped to the normalized ±1.1 window.
 * `ChartController.start` after a data load begins a fresh capture at the controller's own `samplesMax`/`entriesMax` instead of appending zeros into the loaded series; a reselect after a load no longer sizes the capture by the file, which threw `RangeError` past the file's line count.
