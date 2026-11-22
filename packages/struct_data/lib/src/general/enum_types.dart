@@ -19,7 +19,7 @@ extension EnumByIndex<T extends Enum> on List<T> {
 }
 
 /// By construction over `Enum.values` there is always a member list, and an `enum` definition cannot be
-/// nullable, so V stays `extends Enum`. The nullable *view* is its own type — `EnumNullableFormat` —
+/// nullable, so V stays `extends Enum`. A nullable *view* is its own codec type over the same member list,
 /// not a nullable type argument sniffed with `null is V`.
 abstract interface class EnumCodec<V extends Enum> {
   const factory EnumCodec(List<V> values) = EnumCodecDefault<V>;

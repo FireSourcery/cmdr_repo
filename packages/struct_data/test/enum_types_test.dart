@@ -64,13 +64,4 @@ void main() {
     });
   });
 
-  group('codec decode, the nullable view is its own format', () {
-    test('EnumNullableFormat decodes an unknown value to null, a member encodes its index', () {
-      const format = EnumUintNullable<Color>(Color.values);
-      expect(format.decode(1), Color.green);
-      expect(format.decode(7), isNull);
-      expect(format.decode(-1), isNull);
-      expect(format.encode(Color.red), 0);
-    });
-  });
 }

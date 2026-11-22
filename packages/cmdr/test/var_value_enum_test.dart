@@ -13,14 +13,21 @@ class _EnumVar() with VarValue<Color> {
   }
 }
 
+class const _NullableColorCodec() implements BinaryCodec<Color?> {
+  @override
+  Color? decode(int data) => Color.values.byIndexOrNull(data);
+  @override
+  int encode(Color? view) => view!.index; // null never reaches encode: a null view never pends or commits
+}
+
 class _NullableEnumVar() with VarValue<Color?> {
   this {
-    codec = const EnumUintNullable<Color>(Color.values);
+    codec = const _NullableColorCodec();
   }
 }
 
 /// [EnumFormat]'s contract: a device value naming no enum member falls back to the default member
-/// (`values.first`), [VarValue.view] does not throw. The nullable view ([EnumUintNullable]) is the honest degrade:
+/// (`values.first`), [VarValue.view] does not throw. A nullable V is the honest degrade:
 /// null is the out-of-range decode and the synchronized state in one — it never pends, commits or encodes,
 /// and a view set to null reverts to the server view.
 void main() {
