@@ -16,6 +16,7 @@ export 'package:libserialport/libserialport.dart';
 
 export 'connection/base/link.dart';
 export 'connection/base/protocol.dart';
+export 'connection/links/ble_link.dart';
 export 'connection/links/serial_link.dart';
 export 'connection/mot_connection/mot_packet.dart';
 export 'connection/mot_connection/mot_protocol.dart';

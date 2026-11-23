@@ -40,6 +40,7 @@ Added:
 * `VarStreamController` takes `silenceRounds` (default 3) and `begin` an `onSilence` callback: fired once when that many poll rounds in a row get no response — a device gone silent on a link that still reads connected; a response re-arms it.
 * `PaginatedView` (end arrows stepping its pages, left-to-right focus order) and `FloatingPanel` (a popup moved by its header, resized from its corner), under `widgets/layouts/`, moved in from the consumer.
 * `MainMenu`, `MenuContainer` and `BottomSheetButton` take a `backdrop` widget; the background image is now optional. The menu paints it behind its content; the button bar paints it over its surface and border and under its button, taps passing through. The app draws its animated borders there.
+* `BleLink`, a `Link` over a UART-style GATT service (`BleUartService`: service, RX write, TX notify; `BleLink.nordicUart` the default), by `universal_ble`. TX notifications are `streamIn`, ending when the device drops the link; `send` writes in MTU - 3 chunks, one frame's chunks never interleaved with another's. `BleLinkConfigController` and `BleLinkView.device` / `.devices` scan and pick a device, as `SerialLinkView` picks a port.
 
 Fixed:
 * `MemReadRequest.build` and `MemWriteRequest.build` zero their `Resv` byte: a reused packet buffer no longer sends it stale (the device never read it; the wire bytes change).

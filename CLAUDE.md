@@ -35,9 +35,9 @@ These libraries are **general-purpose, framework-level** packages designed to be
 │   ├── cmdr/lib/              # barrels: cmdr, connection, mot_connection, file_storage, interfaces, models, settings, type_ext, types, var_notifier, widgets
 │   │   ├── connection/
 │   │   │   ├── base/          # Link, Protocol, ProtocolSocket
-│   │   │   ├── links/         # SerialLink
+│   │   │   ├── links/         # SerialLink, BleLink
 │   │   │   ├── mot_connection/ # MotConnection, MotPacketCodec and its payload table, MotProtocolSocket
-│   │   │   └── view/          # SerialLinkView widget
+│   │   │   └── view/          # SerialLinkView, BleLinkView widgets
 │   │   ├── file_storage/      # FileStorage, FileStorageNotifier, HexFileStorage, CsvFileStorage, JsonFileStorage, views
 │   │   ├── interfaces/        # PropertyFilter, Stringifier; value_viewer.dart parked
 │   │   ├── models/            # ADC config, surface speed, thermistor, voltage

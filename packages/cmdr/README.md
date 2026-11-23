@@ -1,6 +1,6 @@
 Commander/Host side utilities for interfacing with embedded devices + other general utilities.
 
-A Flutter package: a serial link and a request/response protocol over it, a reactive cache of device variables kept in
+A Flutter package: serial and Bluetooth LE links and a request/response protocol over them, a reactive cache of device variables kept in
 step with the device, and the widgets, settings and file storage a host application builds on. Binary structs and the
 packet framework come from its sibling, `struct_data`.
 
@@ -9,7 +9,7 @@ packet framework come from its sibling, `struct_data`.
 | Library | Features |
 |---|---|
 | `cmdr.dart` | Every library below except `mot_connection.dart` and `type_ext.dart`. Re-exports `struct_data` (bit/byte structs, codecs) |
-| `connection.dart` | `Link` (a transport) and `Protocol` (request/response over a `Link` and a `PacketCodec`); `SerialLink` over libserialport; `SerialLinkView` |
+| `connection.dart` | `Link` (a transport) and `Protocol` (request/response over a `Link` and a `PacketCodec`); `SerialLink` over libserialport and `BleLink` over universal_ble; `SerialLinkView`, `BleLinkView` |
 | `mot_connection.dart` | MotProtocol: the `MotPacketCodec` wire format and its payload table, `MotProtocolSocket`, with the link and protocol it runs over |
 | `file_storage.dart` | Multiple file format support (CSV, JSON, Intel HEX); reactive file storage with notifications; file open/save buttons and dialogs |
 | `interfaces.dart` | `ServiceIO`, the get/set/poll/push service the var controllers run over |
@@ -39,7 +39,7 @@ flutter pub get
 
 | Folder | Holds |
 |---|---|
-| `lib/connection/` | `base/`: `Link`, `Protocol`, `ProtocolSocket`; `links/`: `SerialLink`; `mot_connection/`: `MotPacketCodec` and payloads, `MotProtocolSocket`; `view/`: `SerialLinkView` |
+| `lib/connection/` | `base/`: `Link`, `Protocol`, `ProtocolSocket`; `links/`: `SerialLink`, `BleLink`; `mot_connection/`: `MotPacketCodec` and payloads, `MotProtocolSocket`; `view/`: `SerialLinkView`, `BleLinkView` |
 | `lib/file_storage/` | `FileStorage`, `FileStorageNotifier`, `HexFileStorage`, `CsvFileStorage`, `JsonFileStorage`, file views |
 | `lib/interfaces/` | Parked, commented out: `NumUnion`, `ValueViewer` |
 | `lib/models/` | `adc_config`, `surface_speed`, `thermistor`, `voltage` |
