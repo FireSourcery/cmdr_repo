@@ -3,7 +3,8 @@ import 'dart:typed_data';
 import '../bytes/typed_field.dart';
 import 'enumerated.dart';
 
-// 1. Struct to handle transport only, simplified mapping from Model , saves toBytes().. separately handle map
+// Declaring the model, three ways. Long form: `doc/binarizable_design.md` in this package.
+// 1. ffi.Struct to handle transport only, simplified mapping from Model , saves toBytes().. separately handle map
 // 2. extend ByteStruct (embedded around ByteData) free transport and data view map. separately implement model view map
 // 3. extend Enumerated free model view map, with field accessors. separately handle transport
 

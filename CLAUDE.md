@@ -69,7 +69,7 @@ These libraries are **general-purpose, framework-level** packages designed to be
 │       │       ├── packet/        # Packet, PacketCodec, PacketId, PacketBuffer, HeaderParser, PacketTransformer; packet_payload.md
 │       │       ├── word/          # Word, WordStruct
 │       │       └── type_markers.dart # dart:ffi native types as size markers
-│       ├── doc/                   # packet_design.md
+│       ├── doc/                   # packet_design.md, binarizable_design.md
 │       ├── example/               # main.dart, benchmark.dart, lib/packet_payload_example.dart; own analysis_options.yaml (avoid_print off)
 │       └── test/
 ```

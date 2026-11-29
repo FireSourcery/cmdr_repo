@@ -16,6 +16,7 @@ A pure Dart library for structured data using field descriptors. Lightweight ser
 
 - **`StructData`** — Zero-cost extension type providing keyed `operator[]` access over any object via `Field` descriptors. No allocation, no wrapper overhead.
 - **`Serializable`** — Declarative JSON serialization using enum field keys: a typedef of the `StructBase` mixin, keyed by a `SerializableField` enum. Provides `toMap()`, `toJson()` and value equality, with immutable copy helpers from `Immutable` — without code generation.
+- **`BinarizableData` / `NvmData`** — A keyed model with a byte image: the value map a form edits, the device words, and the segment bytes, from one key per field. Three ways to declare such a model, and what each gets free: [doc/binarizable_design.md](doc/binarizable_design.md).
 - **`EnumMap` / `IndexMap`** — Type-safe, fixed-key collections backed by parallel arrays. Built-in JSON serialization via `Enum.name`.
 - **Utility extensions** — Numeric conversions, typed data slicing, null-safe helpers, and string operations.
 
