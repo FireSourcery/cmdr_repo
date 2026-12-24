@@ -84,7 +84,7 @@ void main() {
     ),
   );
 
-  expectCopyWith('VarIOFieldConfig', () => VarIOFieldConfig<int>(const FakeVarKey(1).create(), readOnly: true));
+  expectCopyWith('VarIOFieldConfig', () => VarIOFieldConfig<int>(const FakeVarKey(1).create(null), readOnly: true));
 
   test('IOFieldConfig label and units are its decoration\'s', () {
     final config = IOFieldConfig<int>(idDecoration: const InputDecoration(labelText: 'Speed', suffixText: 'rpm'), valueListenable: ValueNotifier(0), valueGetter: () => 0);
@@ -92,7 +92,7 @@ void main() {
   });
 
   test('VarIOFieldConfig label is the key\'s, shown as the decoration shows it', () {
-    final varNotifier = const FakeVarKey(1).create();
+    final varNotifier = const FakeVarKey(1).create(null);
     expect([for (final showLabel in [true, false]) VarIOFieldConfig<int>(varNotifier, showLabel: showLabel)].map((config) => (config.label, config.idDecoration.labelText)), [
       ('key1', 'key1'),
       (null, null),

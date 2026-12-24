@@ -5,7 +5,7 @@ class const _Key(@override final int value) with VarKey<int> {
   @override
   TypeKey<int> get viewType => const TypeKey<int>();
   @override
-  BinaryCodec<int> buildViewer() => throw UnimplementedError();
+  BinaryCodec<int> buildViewer(Object? references) => throw UnimplementedError();
   @override
   String stringify<V1>(V1 value) => '$value';
   @override

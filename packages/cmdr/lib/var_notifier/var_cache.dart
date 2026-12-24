@@ -15,10 +15,14 @@ import 'var_key.dart';
 /// ServiceIO can mixin to this module, still both derive from the same context
 ///
 class VarCache {
-  VarCache() : _cache = {};
+  VarCache({this.references}) : _cache = {};
 
   // stores key in value when using dynamically generated iterable
-  VarCache.preallocate(Iterable<VarKey> varKeys) : _cache = {for (final varKey in varKeys) varKey.value: varKey.create()};
+  VarCache.preallocate(Iterable<VarKey> varKeys, {this.references}) : _cache = {for (final varKey in varKeys) varKey.value: varKey.create(references)};
+
+  /// What the keys' codecs are built with and a const key cannot carry: passed to [VarKey.buildViewer] for every
+  /// notifier this cache creates or reinitializes.
+  final Object? references;
 
   // VarCache.fixed(Iterable<VarKey> varKeys) : _cache = Map.unmodifiable({for (final varKey in varKeys) varKey.value: VarNotifier.of(varKey)});
 
@@ -43,12 +47,12 @@ class VarCache {
   ///
   VarNotifier<V> resolve<V>(VarKey<V> varKey) {
     if (_cache is UnmodifiableMapView) return this[varKey]! as VarNotifier<V>; // fixed, throw if not found
-    return _cache.putIfAbsent(varKey.value, () => varKey.create()) as VarNotifier<V>;
+    return _cache.putIfAbsent(varKey.value, () => varKey.create(references)) as VarNotifier<V>;
   }
 
   VarNotifier<V> allocate<V>(VarKey<V> varKey) {
     // if (lengthMax case int max when _cache.length >= max) _cache.remove(_cache.entries.first.key)?.dispose();
-    return _cache.putIfAbsent(varKey.value, () => varKey.create()) as VarNotifier<V>;
+    return _cache.putIfAbsent(varKey.value, () => varKey.create(references)) as VarNotifier<V>;
   }
 
   // in preallocated case, where size is not constrained. deallocate and replace is not necessary
@@ -58,7 +62,7 @@ class VarCache {
   }
 
   /// re run to update VarNotifier reference values
-  void reinitAll() => _cache.forEach((_, varEntry) => varEntry.initReferences());
+  void reinitAll() => _cache.forEach((_, varEntry) => varEntry.initReferences(references));
 
   bool get isEmpty => _cache.isEmpty;
   bool contains(VarKey varKey) => _cache.containsKey(varKey.value);
@@ -169,7 +173,7 @@ class VarCache {
 
   void reinitDependentsOf(VarKey key) {
     for (final varNotifier in dependentsOf(key)) {
-      varNotifier.initReferences();
+      varNotifier.initReferences(references);
       varNotifier.discardUserChanges();
     }
   }

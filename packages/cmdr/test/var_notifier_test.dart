@@ -58,7 +58,7 @@ void main() {
 
   test('isObserved reflects listeners', () {
     void listener() {}
-    final other = const FakeVarKey(2).create();
+    final other = const FakeVarKey(2).create(null);
     addTearDown(other.dispose);
 
     expect((notifier.isObserved, other.isObserved), (true, false));

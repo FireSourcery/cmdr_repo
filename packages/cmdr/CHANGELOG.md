@@ -1,6 +1,7 @@
 ## Unreleased
 
 Breaking:
+* `VarKey.buildViewer` takes `references` (`Object?`): what a codec needs and a const key cannot carry. `VarCache` holds them (`VarCache(references:)`, `VarCache.preallocate(keys, references:)`) and passes them to every notifier it creates or reinitializes; `VarKey.create`, `VarNotifier.ofKey`, `VarNotifier.of` and `VarNotifier.initReferences` take them, required: a family that needs none is passed `null` and ignores it. A key family narrows the type with `covariant`, so a cache built with another family's references throws at its first codec.
 * `Thermistor` and `VDivider` take an `AdcConfig` (default `AdcConfig.adc5v`, the old values) in place of the mutable statics `vAdcRef` / `vInRef` / `adcMax`.
 * `MotConnection` is no longer part of cmdr: a consumer builds its own over `Protocol`, `SerialLink` and `MotProtocolSocket`. `mot_connection.dart` keeps the link, the protocol and the Mot packet.
 * `serial_link.dart`, `serial_link_view.dart`, `mot_connection/mot_connection.dart`, `var_notifier/var_notifier.dart`, `time_chart/time_chart.dart`, `var_widgets.dart` and `var_menu.dart` no longer re-export what they import (libserialport, `Link`, `Protocol`, struct_data, the chart and var widget files, the flyweight menu). Import the barrels (`connection.dart`, `mot_connection.dart`, `var_notifier.dart`, `widgets.dart`), or the flyweight files directly.
