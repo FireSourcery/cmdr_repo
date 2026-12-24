@@ -15,16 +15,16 @@ import 'var_key.dart';
 /// It be can further combined with a status notifier.
 /// // only default status ids need to be overridden
 class VarNotifier<V> with ChangeNotifier, VarValue<V>, VarValueNotifier<V>, VarStatusNotifier implements ValueNotifier<V> {
-  VarNotifier({required this.varKey, BinaryCodec<V>? codec}) {
-    this.codec = codec ?? varKey.buildViewer();
+  VarNotifier({required this.varKey, BinaryCodec<V>? codec, Object? references}) {
+    this.codec = codec ?? varKey.buildViewer(references);
   }
 
-  VarNotifier.ofKey(this.varKey) {
-    initReferences();
+  VarNotifier.ofKey(this.varKey, Object? references) {
+    initReferences(references);
   }
 
-  factory VarNotifier.of(VarKey<V> varKey) {
-    return VarNotifier<V>.ofKey(varKey);
+  factory VarNotifier.of(VarKey<V> varKey, Object? references) {
+    return VarNotifier<V>.ofKey(varKey, references);
   }
 
   final VarKey<V> varKey;
@@ -37,10 +37,10 @@ class VarNotifier<V> with ChangeNotifier, VarValue<V>, VarValueNotifier<V>, VarS
   /// Some listener shows the value. A polling var is polled only while it is observed.
   bool get isObserved => hasListeners;
 
-  /// Derived from [VarKey] and cached
-  /// reinit on VarKey update
-  void initReferences() {
-    codec = varKey.buildViewer();
+  /// Derived from [VarKey] and [references], and cached
+  /// reinit on a change of either
+  void initReferences(Object? references) {
+    codec = varKey.buildViewer(references);
     notifyListeners();
   }
 

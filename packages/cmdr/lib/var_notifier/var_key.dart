@@ -15,15 +15,16 @@ abstract mixin class const VarKey<V>() implements ValueKey<int> {
   // the varNotifier type parameter
   TypeKey<V> get viewType;
 
-  /// Data numeric conversion
-  BinaryCodec<V> buildViewer();
+  /// Data numeric conversion, resolved with [references]: what the codec needs and a const key cannot carry. The cache
+  /// holding the notifier passes its own ([VarCache.references]); a key family narrows the type with `covariant`.
+  BinaryCodec<V> buildViewer(Object? references);
 
   // value stringifier
   String stringify<V1>(V1 value);
   // String stringify(V value);
 
   /// create with V type
-  VarNotifier<V> create() => VarNotifier<V>.ofKey(this);
+  VarNotifier<V> create(Object? references) => VarNotifier<V>.ofKey(this, references);
 
   // optionally override with subtype
   VarStatus varStatusOf(int code); // should only be one. instances shared

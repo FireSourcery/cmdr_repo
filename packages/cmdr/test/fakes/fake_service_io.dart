@@ -42,7 +42,7 @@ class const FakeVarKey(@override final int value, {@override final bool isPollin
   @override
   TypeKey<int> get viewType => const TypeKey<int>();
   @override
-  BinaryCodec<int> buildViewer() => BinaryCodec.identity;
+  BinaryCodec<int> buildViewer(Object? references) => BinaryCodec.identity;
   @override
   String stringify<V1>(V1 value) => '$value';
   @override
