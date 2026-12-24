@@ -110,9 +110,9 @@ void main() {
   });
 
   group('silence', () {
-    Iterable<int>? miss(Iterable<Object> _) => null; // a round the device does not answer
+    Iterable<int>? miss(Iterable<Object> _) => null; // a packet the device does not answer
 
-    testWidgets('three missed rounds in a row fire onSilence once; a response re-arms it', (tester) async {
+    testWidgets('three missed packets in a row fire onSilence once; a response re-arms it', (tester) async {
       var silences = 0;
       service.getReplies.addAll([miss, miss, miss, miss]); // the fourth miss must not re-fire
       controller.createScope(const [scoped]);
@@ -125,6 +125,19 @@ void main() {
       service.getReplies.addAll([miss, miss, miss]);
       await tester.pump(round * 3);
       expect(silences, 2);
+      await end(tester);
+    });
+
+    testWidgets('the count is of packets, not rounds: three missed slices of one round fire onSilence', (tester) async {
+      const keys = [scoped, polling, FakeVarKey(4)];
+      service = FakeServiceIO({...device}, batchSize: 1); // a round of three keys is three packets
+      controller = VarStreamController(cache: VarCache.preallocate(keys), protocolService: service, silencePackets: 3);
+      var silences = 0;
+      service.getReplies.addAll([miss, miss, miss]);
+      controller.createScope(keys);
+      controller.begin(onSilence: () => silences++);
+      await tester.pump(tick * 3); // the first round's three slices, 1 ms apart
+      expect(silences, 1);
       await end(tester);
     });
 

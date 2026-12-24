@@ -61,6 +61,14 @@ void main() {
     expect(await socket.version(), _version(2));
   });
 
+  test('an answer short a byte costs its own request only: the frame in progress expires before the next answer', () async {
+    link.onSend = (_) => link.receive(Uint8List.sublistView(_versionFrame(1), 0, _versionFrame(1).length - 1)); // one byte lost on the wire
+    expect(await socket.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: const Duration(milliseconds: 300)), isNull); // past the transformer's frameIdleTimeout
+
+    link.onSend = (_) => link.receive(_versionFrame(2));
+    expect(await socket.version(), _version(2));
+  });
+
   test('a stray packet while idle reaches the error callback and does not throw', () async {
     protocol.mapRequestResponse(MotPacketRequestId.MOT_PACKET_VERSION, socket);
 
@@ -111,6 +119,22 @@ void main() {
       expect(await stop, 0x1234);
       expect(await version, _version(5));
       expect(protocol.errors, isEmpty);
+    });
+
+    test('a timeout on one socket leaves the answer another socket is still receiving', () async {
+      final MotProtocolSocket socketB = MotProtocolSocket(protocol);
+
+      final Future<VersionResponseValues?> unanswered = socket.requestResponse(MotPacketRequestId.MOT_PACKET_VERSION, null, timeout: _timeout); // times out at 50 ms
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      final Future<int?> stop = socketB.stopMotors();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final Uint8List answer = _stopFrame(0x1234);
+      link.receive(Uint8List.sublistView(answer, 0, 5)); // 40 ms: the first read of the answer
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      link.receive(Uint8List.sublistView(answer, 5)); // 60 ms: the rest, after the other socket's timeout
+
+      expect(await unanswered, isNull);
+      expect(await stop, 0x1234);
     });
 
     test('a response under an id no socket requested is dropped, and the request times out to null', () async {

@@ -37,12 +37,13 @@ Changed:
 * Mot wire format: the `MemReadRequest` payload is 8 bytes (was 12), as the firmware reads it; `MotPacketControlId.MOT_PACKET_SYNC_RESV` is retired (commented out) to match the firmware's control-frame ids.
 
 Added:
-* `VarStreamController` takes `silenceRounds` (default 3) and `begin` an `onSilence` callback: fired once when that many poll rounds in a row get no response — a device gone silent on a link that still reads connected; a response re-arms it.
+* `VarStreamController` takes `silencePackets` (default 3) and `begin` an `onSilence` callback: fired once when that many poll slices in a row, one packet each, get no response — a device gone silent on a link that still reads connected; a response re-arms it. A round of more keys than the service's batch size is several slices, so the count is of packets, not of rounds.
 * `PaginatedView` (end arrows stepping its pages, left-to-right focus order) and `FloatingPanel` (a popup moved by its header, resized from its corner), under `widgets/layouts/`, moved in from the consumer.
 * `MainMenu`, `MenuContainer` and `BottomSheetButton` take a `backdrop` widget; the background image is now optional. The menu paints it behind its content; the button bar paints it over its surface and border and under its button, taps passing through. The app draws its animated borders there.
 * `BleLink`, a `Link` over a UART-style GATT service (`BleUartService`: service, RX write, TX notify; `BleLink.nordicUart` the default), by `universal_ble`. TX notifications are `streamIn`, ending when the device drops the link; `send` writes in MTU - 3 chunks, one frame's chunks never interleaved with another's. `BleLinkConfigController` and `BleLinkView.device` / `.devices` scan and pick a device, as `SerialLinkView` picks a port.
 
 Fixed:
+* An answer short a byte costs its own request only, where no other answer follows it within 250 ms: struct_data's `PacketTransformer` drops a frame in progress that has stalled, which had taken the start of the next answer as its remainder.
 * `MemReadRequest.build` and `MemWriteRequest.build` zero their `Resv` byte: a reused packet buffer no longer sends it stale (the device never read it; the wire bytes change).
 * A chart data load shows: `ChartLegend` rebuilds its rows when the entry set changes (`ChartController.entriesListenable`, wired by `ChartLegend.of`), not on data ticks.
 * Loaded chart data is viewed raw on autoscaled axes (`yMin`/`yMax` null) instead of clipped to the normalized ±1.1 window.

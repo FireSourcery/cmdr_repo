@@ -23,6 +23,7 @@ Added:
 * `BinarizableField`, `BinarizableData` and `NvmData`: keyed structs whose view values serialize to a device segment image.
 
 Fixed:
+* `PacketTransformer` drops a frame in progress that gets no byte for `frameIdleTimeout` (250 ms by default) and reports it as `PacketStatusException.meta`. A frame short a byte waited without limit, and took the start of the next frame as its remainder.
 * `BitsMap.of`: the bool arms carry the caller's `K`, so any key type builds its `BoolMap<K>`; `BitField` keys with a subtype `K` are an `ArgumentError` naming `BitFieldMap.of` (the bound-carrying path) instead of a `TypeError`.
 * `ByteData.setWordOrNotAt` forwards its type argument to `setWordAt`: every in-bounds guarded write threw `UnimplementedError`.
 
