@@ -178,11 +178,19 @@ final class HeaderParser(PacketCodec codec, [int? size]) extends PacketBuffer {
 /// finish with it before yielding control, or copy it. This is what lets a frame reach an
 /// application without allocating per packet, and it is why the output sink is driven
 /// synchronously.
-class PacketTransformer({required final HeaderParser parser}) extends StreamTransformerBase<Uint8List, Packet> implements EventSink<Uint8List> {
+///
+/// A frame in progress that gets no byte for [frameIdleTimeout] has lost its remainder: it is
+/// dropped and reported, so the bytes that arrive next begin a frame of their own. Shorter than
+/// a response timeout, or a short answer would still be waiting when the next one arrives.
+class PacketTransformer({required final HeaderParser parser, final Duration frameIdleTimeout = const Duration(milliseconds: 250)}) extends StreamTransformerBase<Uint8List, Packet> implements EventSink<Uint8List> {
   late final EventSink<Packet> _outputSink;
+  final Stopwatch _sinceRead = Stopwatch()..start();
 
   @override
   void add(Uint8List bytesIn) {
+    if (parser.isNotEmpty && _sinceRead.elapsed > frameIdleTimeout) _recover(PacketStatusException.meta);
+    _sinceRead.reset();
+
     try {
       parser.receive(bytesIn);
     } on PacketStatusException catch (e) {

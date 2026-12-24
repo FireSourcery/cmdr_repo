@@ -104,14 +104,15 @@ class const VarCacheController({required final VarCache cache, required final Se
 // if an entry is removed from the cache map, listener will still exist synced with previously allocated Var.
 // it will no longer be updated by Streams.
 /// [restartDelay] is the wait before a stream restarts after its first error in a row; each further error doubles it, up to
-/// [maxRestartDoublings] times. [silenceRounds] consecutive poll rounds with no response fire `onSilence`: a device
-/// gone silent on a link that still reads connected.
+/// [maxRestartDoublings] times. [silencePackets] poll slices in a row with no response, one packet each, fire `onSilence`:
+/// a device gone silent on a link that still reads connected. A round of more keys than the service's batch size is
+/// several slices, so the count is of packets, not of rounds.
 class VarStreamController({
   required super.cache,
   required super.protocolService,
   final Duration restartDelay = const Duration(milliseconds: 50),
   final int maxRestartDoublings = 5,
-  final int silenceRounds = 3,
+  final int silencePackets = 3,
 }) extends VarCacheController {
   final List<int> _readBuffer = []; // reuse allocation, no new List each cycle
   final List<(int, int)> _writeBuffer = [];
@@ -150,7 +151,7 @@ class VarStreamController({
   int _pushErrors = 0;
 
   void Function()? _onSilence;
-  int _misses = 0; // no-response poll rounds in a row, until a response
+  int _misses = 0; // no-response poll slices in a row, until a response
 
   /// The restart policy of both streams: reports the error that starts an outage, the first of either stream while the
   /// other runs clean, and starts [stream] after the backoff. The wait belongs to the replacement subscription, so [end] acts on it.
@@ -175,7 +176,7 @@ class VarStreamController({
   void _onPollSlice(ServiceGetSlice<int, int> slice) {
     _pollErrors = 0;
     if (slice.values == null) {
-      if (++_misses == silenceRounds) _onSilence?.call(); // once per silence: only a response re-arms it
+      if (++_misses == silencePackets) _onSilence?.call(); // once per silence: only a response re-arms it
     } else {
       _misses = 0;
     }
@@ -188,7 +189,7 @@ class VarStreamController({
   }
 
   /// [onError] gets the error that starts an outage; each stream restarts after [restartDelay], backing off.
-  /// [onSilence] fires once when [silenceRounds] poll rounds in a row get no response.
+  /// [onSilence] fires once when [silencePackets] poll slices in a row get no response.
   bool begin({void Function(Object error)? onError, void Function()? onSilence}) {
     if (!protocolService.isConnected) return false;
     _onError = onError;

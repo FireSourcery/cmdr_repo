@@ -623,6 +623,42 @@ void main() {
       expect(packets, hasLength(1));
       expect(Packet.of(codec, packets.single).payloadAsList<Uint8List>(), [4, 5, 6]);
     });
+
+    /// In real time: the transformer ages a frame in progress by the gap since the last read.
+    group('a frame in progress', () {
+      const idle = Duration(milliseconds: 20);
+      late StreamController<Uint8List> link;
+      late List<Uint8List> packets;
+      late List<Object> errors;
+
+      setUp(() {
+        link = StreamController<Uint8List>(sync: true);
+        packets = [];
+        errors = [];
+        link.stream.transform(PacketTransformer(parser: HeaderParser(codec), frameIdleTimeout: idle)).listen((p) => packets.add(Uint8List.fromList(p.bytes)), onError: errors.add);
+      });
+
+      test('with no byte for frameIdleTimeout is abandoned and reported, and the next frame arrives whole', () async {
+        final short = requestBytes(TestReqId.echo, [1, 2, 3]);
+        link.add(Uint8List.sublistView(short, 0, short.length - 1)); // its last byte lost on the wire
+        await Future<void>.delayed(idle * 3);
+        link.add(requestBytes(TestReqId.echo, [4, 5, 6]));
+
+        expect(errors, [PacketStatusException.meta]);
+        expect(packets, hasLength(1));
+        expect(Packet.of(codec, packets.single).payloadAsList<Uint8List>(), [4, 5, 6]);
+      });
+
+      test('whose bytes keep arriving inside frameIdleTimeout completes', () async {
+        final frame = requestBytes(TestReqId.echo, [9, 8, 7, 6]);
+        link.add(Uint8List.sublistView(frame, 0, 4));
+        await Future<void>.delayed(idle ~/ 4);
+        link.add(Uint8List.sublistView(frame, 4));
+
+        expect(errors, isEmpty);
+        expect(Packet.of(codec, packets.single).payloadAsList<Uint8List>(), [9, 8, 7, 6]);
+      });
+    });
   });
 
   group('round trip', () {
